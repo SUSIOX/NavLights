@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NavLights PM — configurator</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background:#14161a; color:#ddd; margin:0; padding:20px; }
+  h1 { font-size:1.2rem; }
+  h2 { font-size:1rem; margin:14px 0 6px; color:#9ab; }
+  .wrap { display:grid; grid-template-columns: max-content 1fr; gap:20px; max-width:1250px; }
+  fieldset { border:1px solid #333; border-radius:8px; margin-bottom:10px; width:100%; box-sizing:border-box; }
+  legend { color:#8cf; font-size:.85rem; padding:0 6px; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.85rem; margin:4px 0; }
+  input[type=number] { width:70px; background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:3px 6px; }
+  select { background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:2px 4px; }
+  table { border-collapse:collapse; width:100%; font-size:.8rem; }
+  th { color:#8cf; text-align:left; padding:2px 6px; font-weight:600; }
+  td { padding:2px 6px; }
+  .prg { margin-bottom:14px; }
+  #stage { background:#0b0d10; border:1px solid #333; border-radius:10px; padding:16px; }
+  .drone { display:flex; align-items:center; justify-content:space-between; margin:10px 0 20px; }
+  .pod { text-align:center; }
+  .pods { display:flex; gap:4px; justify-content:center; }
+  .led { width:34px; height:34px; border-radius:50%; background:#1e2126; border:1px solid #333;
+         transition:background .05s; margin:2px auto; }
+  .lbl { font-size:.7rem; color:#889; margin-top:6px; }
+  .switches { display:flex; gap:14px; justify-content:center; margin:14px 0; }
+  .sw { text-align:center; }
+  .sw button { width:64px; padding:8px 0; border-radius:6px; border:1px solid #555; background:#222; color:#ccc; cursor:pointer; font-weight:600; }
+  .sw button.on { background:#2a7d3f; color:#fff; border-color:#3fa75c; }
+  .sw small { display:block; margin-top:4px; color:#778; }
+  .warn { display:block; height:16px; font-size:.8rem; color:#fc4; visibility:hidden; }
+  .warn.show { visibility:visible; }
+  textarea { width:100%; height:300px; background:#0b0d10; color:#9fe8b0; border:1px solid #333;
+             border-radius:8px; font-family:ui-monospace,monospace; font-size:.75rem; padding:10px; box-sizing:border-box; }
+  .hint { font-size:.75rem; color:#667; }
+</style>
+</head>
+<body>
+<h1><span data-t="title">NavLights PM — configurator & simulator</span>
+  <select id="preset" style="font-size:.85rem; margin-left:12px">
+    <option value="BOEING">BOEING</option>
+    <option value="AIRBUS">AIRBUS</option>
+    <option value="FIGHTER">FIGHTER</option>
+    <option value="AIRMOBIS">AIRMOBIS</option>
+  </select>
+  <select id="lang" style="font-size:.85rem; margin-left:12px">
+    <option value="en">EN</option>
+    <option value="cz">CZ</option>
+    <option value="fr">FR</option>
+  </select>
+</h1>
+<div class="wrap">
+  <div>
+    <fieldset><legend data-t="fsGlobal">Current & chips</legend>
+      <label><span data-t="ma">Current per channel [mA]</span> <input id="ma" type="number" value="38" min="6.5" max="38" step="0.5"></label>
+      <label><span data-t="nB1">TM1814 chips beacon I</span> <input id="nB1" type="number" value="1" min="1"></label>
+      <label><span data-t="nB2">TM1814 chips beacon II</span> <input id="nB2" type="number" value="1" min="1"></label>
+      <label><span data-t="nL">TM1814 chips nav left</span> <input id="nL" type="number" value="1" min="1"></label>
+      <label><span data-t="nR">TM1814 chips nav right</span> <input id="nR" type="number" value="1" min="1"></label>
+      <label><span data-t="thr">PWM threshold [µs]</span> <input id="thr" type="number" value="1500" data-tt="thrTip"></label>
+      <div class="hint" data-t="thrHint" style="margin:2px 0 6px">servo pulse above threshold = ON, below = OFF (1000–2000 µs)</div>
+      <div class="hint" data-t="cadHint">Flash cadence (ON/gap) is set in each output row.</div>
+    </fieldset>
+    <div id="progs"></div>
+  </div>
+  <div>
+    <div id="stage">
+      <div class="switches">
+        <div class="sw"><span class="warn" id="wA">⚠</span><button id="swA">A</button><small data-pn="A">position</small></div>
+        <div class="sw"><span class="warn" id="wB">⚠</span><button id="swB">B</button><small data-pn="B">beacons</small></div>
+        <div class="sw"><span class="warn" id="wC">⚠</span><button id="swC">C</button><small data-pn="C">flight</small></div>
+        <div class="sw"><span class="warn" id="wD">⚠</span><button id="swD">D</button><small data-pn="D">landing</small></div>
+        <div class="sw" style="margin-left:40px"><span class="warn">&nbsp;</span><button id="swT" style="border-color:#48c; width:auto; padding:8px 10px">INIT</button><small data-t="init">initialization</small></div>
+      </div>
+      <div class="drone">
+        <div class="pod"><div id="navL" class="led"></div><div class="lbl">NAV L</div></div>
+        <div class="pod">
+          <div class="pods"><div id="b1" class="led"></div><div id="b2" class="led"></div></div>
+          <div class="lbl">BEACON I / II</div>
+        </div>
+        <div class="pod"><div id="navR" class="led"></div><div class="lbl">NAV R</div></div>
+      </div>
+      <div class="hint" data-t="simHint">Sketch logic simulation: priority C > D > B > A. Output color = checked R/G/B/W channels.</div>
+    </div>
+    <h2 data-t="genH">Generated config block — paste over CONFIG_BEGIN..CONFIG_END in NavLights_PM.ino</h2>
+    <textarea id="out" readonly></textarea>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const MODES = ["OFF","SOLID","STROBE","BREATHE","TRANSPARENT"];
+const OUTS  = ["NAV_L","NAV_R","BEACON1","BEACON2"];
+const PROGS = ["A","B","C","D"];
+
+// ---- i18n ----
+const T = {
+  en: {
+    title:"NavLights PM — configurator & simulator",
+    fsGlobal:"Current & chips",
+    ma:"Current per channel [mA]", nB1:"TM1814 chips beacon I", nB2:"TM1814 chips beacon II",
+    nL:"TM1814 chips nav left", nR:"TM1814 chips nav right",
+    thr:"PWM threshold [µs]",
+    thrTip:"Servo pulse width 1000–2000 µs; above threshold = ON, below = OFF",
+    thrHint:"servo pulse above threshold = ON, below = OFF (1000–2000 µs)",
+    cadHint:"Flash cadence (ON/gap) is set in each output row.",
+    prg:"Program", pA:"position", pB:"beacons", pC:"flight", pD:"landing",
+    thOut:"output", thMode:"mode", thFl:"flashes", thPer:"period", thOn:"ON", thGap:"gap", thInv:"inv",
+    invTip:"inverted phase - shifted by half period (alternating flashing)",
+    init:"initialization",
+    simHint:"Sketch logic simulation: priority C > D > B > A. Output color = checked R/G/B/W channels.",
+    genH:"Generated config block — paste over CONFIG_BEGIN..CONFIG_END in NavLights_PM.ino",
+    wOvr:"overridden by higher priority",
+  },
+  cz: {
+    title:"NavLights PM — konfigurátor & simulátor",
+    fsGlobal:"Proud & čipy",
+    ma:"Proud na kanál [mA]", nB1:"TM1814 čipů beacon I", nB2:"TM1814 čipů beacon II",
+    nL:"TM1814 čipů nav levá", nR:"TM1814 čipů nav pravá",
+    thr:"PWM práh [µs]",
+    thrTip:"Šířka servo pulsu 1000–2000 µs; nad práh = ON, pod práh = OFF",
+    thrHint:"servo puls nad prahem = ON, pod prahem = OFF (1000–2000 µs)",
+    cadHint:"Kadence záblesku (ON/mezera) se nastavuje v řádku každého výstupu.",
+    prg:"Program", pA:"pozičky", pB:"majáky", pC:"let", pD:"přistání",
+    thOut:"výstup", thMode:"mód", thFl:"zábl.", thPer:"perioda", thOn:"ON", thGap:"mezera", thInv:"inv",
+    invTip:"invertovaná fáze - posun o půl periody (střídavé blikání)",
+    init:"inicializace",
+    simHint:"Simulace logiky sketchu: priorita C > D > B > A. Barva výstupu = zaškrtnuté kanály R/G/B/W.",
+    genH:"Generovaný config blok — přepiš CONFIG_BEGIN..CONFIG_END v NavLights_PM.ino",
+    wOvr:"přebíjí vyšší priorita",
+  },
+  fr: {
+    title:"NavLights PM — configurateur & simulateur",
+    fsGlobal:"Courant & puces",
+    ma:"Courant par canal [mA]", nB1:"Puces TM1814 balise I", nB2:"Puces TM1814 balise II",
+    nL:"Puces TM1814 nav gauche", nR:"Puces TM1814 nav droite",
+    thr:"Seuil PWM [µs]",
+    thrTip:"Largeur d'impulsion servo 1000–2000 µs ; au-dessus = ON, en dessous = OFF",
+    thrHint:"impulsion servo au-dessus du seuil = ON, en dessous = OFF (1000–2000 µs)",
+    cadHint:"La cadence des flashs (ON/intervalle) se règle dans chaque ligne de sortie.",
+    prg:"Programme", pA:"position", pB:"balises", pC:"vol", pD:"atterrissage",
+    thOut:"sortie", thMode:"mode", thFl:"écl.", thPer:"période", thOn:"ON", thGap:"écart", thInv:"inv",
+    invTip:"phase inversée - décalée d'une demi-période (clignotement alterné)",
+    init:"initialisation",
+    simHint:"Simulation de la logique du sketch : priorité C > D > B > A. Couleur de sortie = canaux R/G/B/W cochés.",
+    genH:"Bloc de config généré — coller à la place de CONFIG_BEGIN..CONFIG_END dans NavLights_PM.ino",
+    wOvr:"priorité supérieure active",
+  },
+};
+let lang = localStorage.navLang || "en";
+function applyLang(){
+  const t = T[lang] || T.en;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => { if (t[e.dataset.t]) e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-tt]").forEach(e => { if (t[e.dataset.tt]) e.title = t[e.dataset.tt]; });
+  document.querySelectorAll("[data-pn]").forEach(e => e.textContent = t["p"+e.dataset.pn]);
+  document.querySelectorAll(".prg legend").forEach(l =>
+    l.textContent = `${t.prg} ${l.dataset.p} — ${t["p"+l.dataset.p]}`);
+  document.querySelectorAll(".prg th").forEach(th => { if (t[th.dataset.h]) th.textContent = t[th.dataset.h]; });
+  document.querySelectorAll("[data-iv]").forEach(e => e.title = t.invTip);
+  ["A","B","C","D"].forEach(p => { const w=$("w"+p); if (w.id!=="wD") w.textContent = "⚠ "+t.wOvr; });
+}
+$("lang").value = lang;
+$("lang").onchange = e => { lang = e.target.value; localStorage.navLang = lang; applyLang(); };
+
+// default config mirrors the sketch
+const cfg = {
+  A: [{m:1,f:0,p:0,on:0,gp:0,iv:0,c:0b1000},{m:1,f:0,p:0,on:0,gp:0,iv:0,c:0b0100},{m:4,f:0,p:0,on:0,gp:0,iv:0,c:0},{m:4,f:0,p:0,on:0,gp:0,iv:0,c:0}],
+  B: [{m:4,f:0,p:0,on:0,gp:0,iv:0,c:0},{m:4,f:0,p:0,on:0,gp:0,iv:0,c:0},{m:2,f:2,p:1000,on:40,gp:100,iv:0,c:0b0001},{m:2,f:2,p:1000,on:40,gp:100,iv:1,c:0b0001}],
+  C: [{m:2,f:3,p:800,on:60,gp:140,iv:0,c:0b1111},{m:2,f:3,p:800,on:60,gp:140,iv:0,c:0b1111},{m:2,f:3,p:800,on:60,gp:140,iv:0,c:0b1111},{m:2,f:3,p:800,on:60,gp:140,iv:0,c:0b1111}],
+  D: [{m:3,f:0,p:3000,on:0,gp:0,iv:0,c:0b1000},{m:3,f:0,p:3000,on:0,gp:0,iv:1,c:0b0100},{m:1,f:0,p:0,on:0,gp:0,iv:0,c:0b1111},{m:1,f:0,p:0,on:0,gp:0,iv:0,c:0b1111}],
+};
+
+// Real aircraft lighting patterns:
+//   BOEING : red beacon slow double-flash; white wingtip strobe SINGLE flash ~1/1.5s
+//   AIRBUS : red beacon + white strobes DOUBLE flash
+//   FIGHTER: rapid multi-flash strobes
+//   AIRMOBIS: custom free preset (same defaults as current build)
+const O=(m,f,p,on,gp,iv,c)=>({m,f,p,on,gp,iv,c});
+const PRESETS = {
+  BOEING: {
+    A: [O(1,0,0,0,0,0,0b1000), O(1,0,0,0,0,0,0b0100), O(4,0,0,0,0,0,0),        O(4,0,0,0,0,0,0)],
+    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,2,1200,40,100,0,0b1000), O(2,1,1500,40,100,0,0b0001)],
+    C: [O(2,1,1500,40,100,0,0b1111), O(2,1,1500,40,100,0,0b1111), O(2,2,1200,40,100,0,0b1000), O(2,1,1500,40,100,0,0b1111)],
+    D: [O(3,0,3000,0,0,0,0b1000), O(3,0,3000,0,0,1,0b0100), O(1,0,0,0,0,0,0b1111), O(1,0,0,0,0,0,0b1111)],
+  },
+  AIRBUS: {
+    A: [O(1,0,0,0,0,0,0b1000), O(1,0,0,0,0,0,0b0100), O(4,0,0,0,0,0,0),        O(4,0,0,0,0,0,0)],
+    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,2,1500,40,100,0,0b1000), O(2,2,1500,40,100,1,0b0001)],
+    C: [O(2,2,1500,40,100,0,0b1111), O(2,2,1500,40,100,0,0b1111), O(2,2,1500,40,100,0,0b1000), O(2,2,1500,40,100,1,0b1111)],
+    D: [O(3,0,3000,0,0,0,0b1000), O(3,0,3000,0,0,1,0b0100), O(1,0,0,0,0,0,0b1111), O(1,0,0,0,0,0,0b1111)],
+  },
+  FIGHTER: {
+    A: [O(1,0,0,0,0,0,0b1000), O(1,0,0,0,0,0,0b0100), O(4,0,0,0,0,0,0),        O(4,0,0,0,0,0,0)],
+    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,4,800,30,60,0,0b0001),   O(2,4,800,30,60,1,0b0001)],
+    C: [O(2,4,800,30,60,0,0b1111), O(2,4,800,30,60,0,0b1111), O(2,4,800,30,60,0,0b1111), O(2,4,800,30,60,1,0b1111)],
+    D: [O(3,0,2000,0,0,0,0b1000), O(3,0,2000,0,0,1,0b0100), O(1,0,0,0,0,0,0b1111), O(1,0,0,0,0,0,0b1111)],
+  },
+  AIRMOBIS: JSON.parse(JSON.stringify(cfg)),
+};
+
+function loadPreset(name){
+  const src = PRESETS[name];
+  if (!src) return;
+  for (const p of PROGS) for (let i=0;i<4;i++){
+    const o = src[p][i]; cfg[p][i] = {...o};
+    $(p+"m"+i).value=o.m; $(p+"f"+i).value=o.f; $(p+"p"+i).value=o.p;
+    $(p+"on"+i).value=o.on; $(p+"gp"+i).value=o.gp; $(p+"iv"+i).checked=!!o.iv;
+    [8,4,2,1].forEach(k=>$(p+`c${i}_${k}`).checked = !!(o.c&k));
+  }
+}
+$("preset").onchange = e => loadPreset(e.target.value);
+// c bitfield: 8=R 4=G 2=B 1=W
+
+const el = document.getElementById("progs");
+for (const p of PROGS) {
+  let h = `<fieldset class="prg"><legend data-p="${p}">Program ${p}</legend><table>
+    <tr><th data-h="thOut">output</th><th data-h="thMode">mode</th><th data-h="thFl">flashes</th><th data-h="thPer">period</th><th data-h="thOn">ON</th><th data-h="thGap">gap</th><th data-h="thInv">inv</th><th>R</th><th>G</th><th>B</th><th>W</th></tr>`;
+  OUTS.forEach((o,i) => {
+    h += `<tr><td>${o}</td>
+      <td><select id="${p}m${i}">${MODES.map((m,j)=>`<option value=${j}>${m}</option>`).join("")}</select></td>
+      <td><input id="${p}f${i}" type="number" min="0" style="width:40px"></td>
+      <td><input id="${p}p${i}" type="number" min="0" style="width:55px"></td>
+      <td><input id="${p}on${i}" type="number" min="0" style="width:45px"></td>
+      <td><input id="${p}gp${i}" type="number" min="0" style="width:45px"></td>
+      <td><input type="checkbox" id="${p}iv${i}" data-iv></td>
+      ${[8,4,2,1].map(k=>`<td><input type="checkbox" id="${p}c${i}_${k}"></td>`).join("")}
+    </tr>`;
+  });
+  el.innerHTML += h + `</table></fieldset>`;
+}
+// init from cfg
+for (const p of PROGS) cfg[p].forEach((o,i)=>{
+  $(p+"m"+i).value=o.m; $(p+"f"+i).value=o.f; $(p+"p"+i).value=o.p;
+  $(p+"on"+i).value=o.on; $(p+"gp"+i).value=o.gp; $(p+"iv"+i).checked=!!o.iv;
+  [8,4,2,1].forEach(k=>$(p+`c${i}_${k}`).checked = !!(o.c&k));
+});
+function readCfg(){
+  const c={};
+  for (const p of PROGS) c[p]=OUTS.map((o,i)=>({
+    m:+$(p+"m"+i).value, f:+$(p+"f"+i).value, p:+$(p+"p"+i).value,
+    on:+$(p+"on"+i).value, gp:+$(p+"gp"+i).value, iv:$(p+"iv"+i).checked?1:0,
+    c:[8,4,2,1].reduce((a,k)=>a|($(p+`c${i}_${k}`).checked?k:0),0)}));
+  return c;
+}
+const sw = {A:false,B:false,C:false,D:false};
+for (const k of PROGS) $("sw"+k).onclick=()=>{sw[k]=!sw[k];$("sw"+k).classList.toggle("on",sw[k]);};
+
+// startup self-test: blue sweep, 3x blue, 3x green, 3x red, white strobe 1.5s
+let testT = -1;
+$("swT").onclick = () => { testT = performance.now(); $("swT").classList.add("on"); };
+const TEST = [
+  {r:0,g:0,b:255,w:0},{r:0,g:255,b:0,w:0},{r:255,g:0,b:0,w:0}, // 3x each, 300ms per blink
+];
+function testFrame(now){
+  const t = now - testT;
+  const SWEEP = 4*250;                            // progressive light-up: one output per 250ms
+  const ids = ["navL","navR","b1","b2"];
+  if (t < SWEEP){
+    const n = Math.floor(t/250);
+    ids.forEach((id,i)=>paint(id, i<=n ? {r:0,g:0,b:255,w:0} : {r:0,g:0,b:0,w:0}));
+    return;
+  }
+  const tt2 = t - SWEEP;
+  const colorPhase = Math.floor(tt2/300);         // 3 colors x 3 blinks = 9 phases
+  if (colorPhase < 9){
+    const on = (tt2%300) < 150;
+    const c = TEST[Math.floor(colorPhase/3)];
+    const x = on ? c : {r:0,g:0,b:0,w:0};
+    paint("navL",x); paint("navR",x); paint("b1",x); paint("b2",x);
+  } else if (tt2 < 9*300 + 1500){                // white strobe: 3x 60/140 per 800ms
+    const tt = (tt2 - 2700) % 800; const s = Math.floor(tt/200);
+    const x = (s<3 && (tt%200)<60) ? {r:255,g:255,b:255,w:255} : {r:0,g:0,b:0,w:0};
+    paint("navL",x); paint("navR",x); paint("b1",x); paint("b2",x);
+  } else {
+    testT = -1; $("swT").classList.remove("on");
+  }
+}
+
+const strobe = (t,o) => { if(!o.f||!o.p) return 0; const sl=o.on+o.gp; if(!sl) return 0;
+                          t += o.iv ? o.p/2 : 0;
+                          const tt=t%o.p; const s=Math.floor(tt/sl);
+                          return s<o.f && (tt%sl)<o.on ? 1:0; };
+const breathe = (p,iv) => { const t=((performance.now()+(iv?p:0))*256/p)%512; return t<256?t:511-t; };
+const level = o => o.m==1?255:o.m==2?(strobe(performance.now(),o)?255:0):o.m==3?breathe(o.p,o.iv):0;
+const col = (o,x) => ({r:(o.c&8)?x:0,g:(o.c&4)?x:0,b:(o.c&2)?x:0,w:(o.c&1)?x:0});
+const BASE = [{r:255,g:0,b:0,w:0},{r:0,g:255,b:0,w:0}];  // nav keep colors in combo gaps
+
+function frame(){
+  if (testT >= 0) { testFrame(performance.now()); requestAnimationFrame(frame); return; }
+  const c = readCfg();
+  const order = ["C","D","B","A"];
+  const active = order.filter(p=>sw[p]).map(p=>c[p]);
+  // per output: first non-TRANSPARENT row wins
+  const win = [0,1,2,3].map(i=>{ for(const p of active) if(p[i].m!==4) return p[i]; return null; });
+  // override warning: an active program loses if a higher-priority active
+  // program owns (non-transparent) the same output row
+  const overridden = {A:false,B:false,C:false,D:false};
+  const actNames = order.filter(p=>sw[p]);
+  for (let i=0;i<4;i++){
+    const owners = actNames.filter(n=>c[n][i].m!==4);
+    for (let k=1;k<owners.length;k++) overridden[owners[k]] = true;
+  }
+  for (const k of PROGS) $("w"+k).classList.toggle("show", overridden[k]);
+  const res = win.map(o=>o?col(o,level(o)):{r:0,g:0,b:0,w:0});
+  if (sw.C) { // combo: navs keep base color in OFF gaps
+    [0,1].forEach(i=>{ if(win[i] && !level(win[i])) res[i]=BASE[i]; });
+  }
+  paint("navL",res[0]); paint("navR",res[1]); paint("b1",res[2]); paint("b2",res[3]);
+  gen();
+  requestAnimationFrame(frame);
+}
+function paint(id,c){
+  const el=$(id);
+  const any=(c.r||c.g||c.b||c.w);
+  if(c.w) el.style.background=`rgb(${Math.min(255,c.r+c.w)},${Math.min(255,c.g+c.w)},${Math.min(255,c.b+c.w)})`;
+  else el.style.background=any?`rgb(${c.r},${c.g},${c.b})`:"#1e2126";
+  el.style.boxShadow=any?`0 0 22px 6px rgba(${Math.min(255,c.r+c.w)},${Math.min(255,c.g+c.w)},${Math.min(255,c.b+c.w)},.8)`:"";
+}
+const mc = m => ["OM_OFF","OM_SOLID","OM_STROBE","OM_BREATHE","OM_TRANSPARENT"][m];
+const colRow = o => [o.c&8?255:0,o.c&4?255:0,o.c&2?255:0,o.c&1?255:0].join(",");
+function gen(){
+  const c=readCfg();
+  let s=`// CONFIG_BEGIN
+#define CURRENT_MA        ${(+$("ma").value).toFixed(1)}f
+#define N_BEACON1         ${+$("nB1").value}
+#define N_BEACON2         ${+$("nB2").value}
+#define N_NAV_L           ${+$("nL").value}
+#define N_NAV_R           ${+$("nR").value}
+#define PWM_THRESHOLD_US  ${+$("thr").value}
+`;
+  for (const p of PROGS){
+    s+=`\nstatic const OutCfg PROG_${p}[4] = {`+
+       c[p].map(o=>`\n    {${mc(o.m)}, ${o.f}, ${o.p}, ${o.on},${o.gp}, ${o.iv}, ${colRow(o)}},`).join("")+`\n};`;
+  }
+  s+=`\n// CONFIG_END`;
+  $("out").value=s;
+}
+applyLang();
+frame();
+</script>
+</body>
+</html>
