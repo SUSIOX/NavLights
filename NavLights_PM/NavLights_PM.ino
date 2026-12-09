@@ -59,7 +59,7 @@ static const OutCfg PROG_B[4] = {               // B: anticollision double-flash
 static const OutCfg PROG_C[4] = {               // C: position + white strobe
     {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
     {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
-    {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
+    {OM_STROBE, 3, 800, 60,140, 1,  255,255,255,255},
     {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
 };
 static const OutCfg PROG_D[4] = {               // D: landing breathe + white
