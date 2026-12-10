@@ -259,6 +259,25 @@
   .hint { font-size:.74rem; color:#778; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .wiring-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 16px; }
+  details.modelbox { margin-top:12px; border:1px solid #2b303a; border-radius:8px; background:#0f1217; padding:6px 10px; }
+  details.modelbox summary { cursor:pointer; color:#9ab; font-size:.9rem; font-weight:600; display:flex; align-items:center; justify-content:space-between; list-style:none; }
+  details.modelbox summary::-webkit-details-marker { display:none; }
+  details.modelbox .summary-left::before { content:"▸ "; color:#8cf; margin-right:6px; }
+  details.modelbox[open] .summary-left::before { content:"▾ "; }
+  details.modelbox .summary-left { display:flex; align-items:center; }
+  details.modelbox textarea { margin-top:8px; }
+  [data-tip] { cursor: help; }
+  input[data-tip], select[data-tip], button[data-tip] { cursor: auto; }
+  input[type=checkbox][data-tip], select[data-tip], button[data-tip] { cursor: pointer; }
+  th[data-tip] { text-decoration: underline dotted #4c6b94; text-underline-offset: 3px; }
+  #tip {
+    position: fixed; z-index: 9999; max-width: 320px; padding: 7px 10px;
+    border-radius: 6px; background: #1a202c; color: #e8eef8;
+    border: 1px solid #4c6b94; box-shadow: 0 8px 24px rgba(0,0,0,.6);
+    font-size: .76rem; line-height: 1.4; pointer-events: none;
+    opacity: 0; transition: opacity .1s ease; white-space: normal;
+  }
+  #tip.show { opacity: 1; }
   @media (max-width: 720px) { .grid2, .wiring-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -275,12 +294,12 @@
 <div class="wrap">
   <div>
     <div class="modebar">
-      <div>
+      <div data-tip="editingMem">
         <span class="hint" data-t="editingMem">Editing memory:</span>
         <strong id="activeModeName" style="color:#ffd75e; margin-left:4px">AIRMOBIS</strong>
       </div>
-      <div class="modepills" id="modePills"></div>
-      <button id="btnResetMode" type="button" data-t="resetMode">Reset memory</button>
+      <div class="modepills" id="modePills" data-tip="modePills"></div>
+      <button id="btnResetMode" type="button" data-t="resetMode" data-tip="resetMode">Reset memory</button>
     </div>
 
     <div id="chipBoxes"></div>
@@ -290,11 +309,11 @@
       <div class="wiring-grid">
         <div id="chipsCfg"></div>
         <div>
-          <label><span data-t="ma">Current per channel [mA]</span> <input id="ma" type="number" value="38" min="6.5" max="38" step="0.5"></label>
-          <label><span data-t="thrA">KNOB A threshold [µs]</span> <input id="thrA" type="number" min="500" max="2500"></label>
-          <label><span data-t="thrB">KNOB B threshold [µs]</span> <input id="thrB" type="number" min="500" max="2500"></label>
+          <label data-tip="ma"><span data-t="ma">Current per channel [mA]</span> <input id="ma" type="number" value="38" min="6.5" max="38" step="0.5"></label>
+          <label data-tip="thrA"><span data-t="thrA">KNOB A threshold [µs]</span> <input id="thrA" type="number" min="500" max="2500"></label>
+          <label data-tip="thrB"><span data-t="thrB">KNOB B threshold [µs]</span> <input id="thrB" type="number" min="500" max="2500"></label>
           <div id="bands"></div>
-          <label><span data-t="inhibit">Button inhibit [ms]</span> <input id="inhibit" type="number" min="0"></label>
+          <label data-tip="inhibit"><span data-t="inhibit">Button inhibit [ms]</span> <input id="inhibit" type="number" min="0"></label>
         </div>
       </div>
       <div class="hint" data-t="globalHint" style="margin-top:6px">
@@ -306,7 +325,7 @@
   <div>
     <div id="stage">
       <div class="switches">
-        <div class="sw">
+        <div class="sw" data-tip="swA">
           <label class="switch">
             <input class="switch__input" id="rkA" type="checkbox" role="switch">
             <span class="switch__lever-shadow"></span>
@@ -319,7 +338,7 @@
           </label>
           <small data-t="swALbl">KNOB A — Position</small>
         </div>
-        <div class="sw">
+        <div class="sw" data-tip="swB">
           <label class="switch">
             <input class="switch__input" id="rkB" type="checkbox" role="switch">
             <span class="switch__lever-shadow"></span>
@@ -332,11 +351,11 @@
           </label>
           <small data-t="swBLbl">KNOB B — Strobe / Beacon</small>
         </div>
-        <div class="sw">
+        <div class="sw" data-tip="swMode">
           <div class="knobwrap"><div class="knob" id="knob" tabindex="0" role="button" aria-label="Selector MODE"></div><div id="ticks"></div></div>
           <small data-t="modeLbl">Selector MODE (memory)</small>
         </div>
-        <div class="sw">
+        <div class="sw" data-tip="initBtn">
           <button id="swT" class="initbtn" type="button">INIT</button>
           <small data-t="init">initialization</small>
         </div>
@@ -348,18 +367,23 @@
       </div>
     </div>
 
-    <div class="grid2">
-      <div>
-        <h2><span data-t="genH">Generated config.h — overwrite NavLights_v2/config.h</span> <button type="button" id="copyH" data-t="copy">Copy</button></h2>
-        <textarea id="outH" readonly></textarea>
-      </div>
-      <div>
-        <h2><span data-t="genM">Generated model.js — overwrite model.js</span> <button type="button" id="copyM" data-t="copy">Copy</button></h2>
-        <textarea id="outM" readonly></textarea>
-      </div>
+    <div>
+      <h2 data-tip="genH"><span data-t="genH">Generated config.h — overwrite NavLights_v2/config.h</span> <button type="button" id="copyH" data-t="copy">Copy</button></h2>
+      <textarea id="outH" readonly></textarea>
     </div>
+    <details class="modelbox">
+      <summary data-tip="genM">
+        <span class="summary-left"><span data-t="genM">Generated model.js — overwrite model.js</span></span>
+        <button type="button" id="copyM" data-t="copy" onclick="event.stopPropagation()">Copy</button>
+      </summary>
+      <div class="hint" data-t="modelHelp" style="margin-top:6px">
+        model.js stores the configurator's default presets and wiring (loaded when you open this page, plus Node.js tests). Overwrite model.js only if you want to save your edits permanently as new defaults; the Arduino firmware only needs config.h.
+      </div>
+      <textarea id="outM" readonly></textarea>
+    </details>
   </div>
 </div>
+<div id="tip" role="tooltip" aria-hidden="true"></div>
 
 <script src="model.js"></script>
 <script src="engine.js"></script>
@@ -405,11 +429,41 @@ const T = {
     simHint: "Switching MODE selects that memory and loads its preset tables for editing. Each row activates on KNOB A and/or KNOB B; layers combine per channel.",
     genH: "Generated config.h — overwrite NavLights_v2/config.h",
     genM: "Generated model.js — overwrite model.js",
+    modelHelp: "model.js stores the configurator's default presets and wiring (loaded when you open this page, and used by Node.js tests). Overwrite model.js only if you want your edits saved permanently as new defaults; the Arduino firmware itself only needs config.h.",
     copy: "Copy",
     copied: "Copied!",
-    phaseTip: "0–255 (Strobe: 128 = half period; Fade: 255 = inverted)",
     chipPrefix: "Chip",
     defTag: "default",
+    tips: {
+      editingMem: "Currently selected memory (preset). Every edit in the chip tables below is saved into this memory.",
+      modePills: "Quickly switch between the 5 memories (synced with the rotary Selector MODE). Switching loads that memory's values for editing.",
+      resetMode: "Restores only the currently selected memory back to its initial values from model.js.",
+      thOut: "Layer on this TM1814 chip: Main (RGB color), White (dedicated W LED), RGBW (virtual white via R+G+B with its own timing).",
+      thA: "KNOB A (Position lights, D8): when checked, this row activates while KNOB A is ON. If both A and B are checked, either switch turns it on.",
+      thB: "KNOB B (Strobe / Beacon, D10): when checked, this row activates while KNOB B is ON.",
+      colR: "Red channel intensity (0–255). Available on Main and RGBW layers.",
+      colG: "Green channel intensity (0–255). Available on Main and RGBW layers.",
+      colB: "Blue channel intensity (0–255). Available on Main and RGBW layers.",
+      colW: "Dedicated White LED channel intensity (0–255). Available on the White layer.",
+      thFn: "Animation function: OFF = disabled, SOLID = steady on, STROBE = flash burst sequence, FADE = smooth triangle breathing (0→255→0).",
+      thFl: "Number of flashes in one burst per period (1–16). Used in STROBE mode.",
+      thPer: "STROBE: full cycle duration in ms (burst + dark pause). FADE: half-cycle duration in ms (rise time; full 0→255→0 cycle is 2× period).",
+      thOn: "Single flash ON duration in ms (STROBE mode).",
+      thBrk: "Pause between consecutive flashes inside one burst in ms (STROBE mode).",
+      thPh: "Phase shift (0–255). STROBE: 128 shifts by half a period (alternating flashes). FADE: 255 inverts breathing (peaks when phase 0 is dark).",
+      chips: "Number of daisy-chained TM1814 chips connected to this output pin.",
+      ma: "Constant-current driver setting per R/G/B/W channel (6.5–38.0 mA), sent in the TM1814 8-byte prefix.",
+      thrA: "Servo PWM pulse width threshold on D8: pulse above this value turns KNOB A (Position) ON.",
+      thrB: "Servo PWM pulse width threshold on D10: pulse above this value turns KNOB B (Strobe/Beacon) ON.",
+      bandMax: "Upper PWM boundary [µs] on D11 (Selector MODE). Bands are checked top-down; the first match wins, Landing catches everything above the last threshold.",
+      inhibit: "Time [ms] without fresh D11 MODE PWM frames before the physical D16 button is allowed to cycle modes.",
+      swA: "Simulates KNOB A (Position lights, D8). Flip ON to test rows assigned to A.",
+      swB: "Simulates KNOB B (Strobe / Beacon lights, D10). Flip ON to test rows assigned to B.",
+      swMode: "Simulates Selector MODE (D11 PWM / D16 button). Click knob or labels to switch memory and load its preset tables.",
+      initBtn: "Runs the firmware startup self-test animation: blue channel sweep, 3× blue/green/red blinks, and 1.5 s white strobe.",
+      genH: "C configuration header for Pro Micro — paste into NavLights_v2/config.h and upload via Arduino.",
+      genM: "JS default model — only needed if you want to overwrite model.js so your edited presets become the new defaults on reload.",
+    },
   },
   cz: {
     title: "NavLights v2 — konfigurátor & simulátor",
@@ -437,11 +491,41 @@ const T = {
     simHint: "Přepnutí MODE vybere paměť a načte její tabulky k editaci. Každý řádek má přiřazení na KNOB A / KNOB B; vrstvy na čipu se sčítají (max).",
     genH: "Generovaný config.h — přepiš NavLights_v2/config.h",
     genM: "Generovaný model.js — přepiš model.js",
+    modelHelp: "model.js slouží jako výchozí databáze pro tento konfigurátor (načítá se při otevření stránky a pro Node.js testy). Soubor model.js přepiš jen tehdy, když chceš své úpravy uložit natrvalo jako nové výchozí hodnoty. Pro nahrání do Arduina stačí pouze config.h.",
     copy: "Kopírovat",
     copied: "Zkopírováno!",
-    phaseTip: "0–255 (Strobe: 128 = půl periody; Fade: 255 = inverzní fáze)",
     chipPrefix: "Čip",
     defTag: "výchozí",
+    tips: {
+      editingMem: "Aktuálně editovaná paměť (preset). Všechny změny v tabulkách níže se zapisují do této paměti.",
+      modePills: "Rychlé přepínání mezi 5 paměťmi (synchronizováno s otočným přepínačem MODE). Přepnutím se načtou hodnoty paměti k editaci.",
+      resetMode: "Vrátí pouze aktuálně vybranou paměť do výchozího stavu ze souboru model.js.",
+      thOut: "Vrstva na daném TM1814 čipu: Main (RGB barva), White (samostatný bílý W čip), RGBW (virtuální bílá přes R+G+B s vlastním časováním).",
+      thA: "KNOB A (Poziční světla, D8): po zaškrtnutí se řádek aktivuje při zapnutém KNOB A. Při zaškrtnutí A i B stačí zapnout kterýkoli z nich.",
+      thB: "KNOB B (Stroboskopy / Majáky, D10): po zaškrtnutí se řádek aktivuje při zapnutém KNOB B.",
+      colR: "Intenzita červeného kanálu R (0–255). Aktivní na vrstvách Main a RGBW.",
+      colG: "Intenzita zeleného kanálu G (0–255). Aktivní na vrstvách Main a RGBW.",
+      colB: "Intenzita modrého kanálu B (0–255). Aktivní na vrstvách Main a RGBW.",
+      colW: "Intenzita samostatného bílého kanálu W (0–255). Aktivní na vrstvě White.",
+      thFn: "Funkce vrstvy: OFF = vypnuto, SOLID = trvale svítí, STROBE = sekvence záblesků, FADE = plynulé dýchání (0→255→0).",
+      thFl: "Počet záblesků v jedné dávce za periodu (1–16). Používá se v režimu STROBE.",
+      thPer: "STROBE: celková délka cyklu v ms (záblesky + dlouhá pauza). FADE: půlperioda v ms (doba náběhu 0→255; celý cyklus 0→255→0 trvá 2× perioda).",
+      thOn: "Délka svitu jednoho záblesku v ms (režim STROBE).",
+      thBrk: "Krátká mezera mezi jednotlivými záblesky uvnitř jedné dávky v ms (režim STROBE).",
+      thPh: "Fázový posun (0–255). STROBE: 128 posune o půl periody (střídavé blikání). FADE: 255 invertuje fázi (svítí naplno, když je fáze 0 zhasnutá).",
+      chips: "Počet TM1814 čipů zapojených za sebou na tomto výstupním pinu.",
+      ma: "Konstantní proud driveru TM1814 na každý kanál R/G/B/W (6,5–38,0 mA), posílaný v 8B prefixu.",
+      thrA: "Práh PWM šířky pulzu na D8: hodnota nad tímto prahem zapne KNOB A (poziční světla).",
+      thrB: "Práh PWM šířky pulzu na D10: hodnota nad tímto prahem zapne KNOB B (stroboskopy/majáky).",
+      bandMax: "Horní hranice PWM pásma [µs] na D11 (Selector MODE). Pásma se vyhodnocují shora dolů, vyhrává první shoda; Landing je vše nad posledním prahem.",
+      inhibit: "Prodleva [ms] bez platného PWM rámce na D11, po které začne fungovat fyzické tlačítko MODE na D16.",
+      swA: "Simuluje přepínač KNOB A (Poziční světla, D8). Zapnutím aktivuješ řádky přiřazené pod A.",
+      swB: "Simuluje přepínač KNOB B (Stroboskopy / Majáky, D10). Zapnutím aktivuješ řádky přiřazené pod B.",
+      swMode: "Simuluje přepínač MODE (PWM na D11 nebo tlačítko D16). Kliknutím přepneš paměť a načteš její tabulky k editaci.",
+      initBtn: "Spustí simulaci startovacího self-testu firmware: postupný modrý test, 3× modrá/zelená/červená a 1,5 s bílý strobe.",
+      genH: "Konfigurační hlavička pro Arduino (Pro Micro) — vlož do NavLights_v2/config.h a nahraj do desky.",
+      genM: "Výchozí JS model pro tento konfigurátor — přepiš model.js jen pokud chceš své úpravy uložit jako nový výchozí stav. Arduino jej nepotřebuje.",
+    },
   },
   fr: {
     title: "NavLights v2 — configurateur & simulateur",
@@ -469,11 +553,41 @@ const T = {
     simHint: "Changer de MODE sélectionne la mémoire et charge ses tables pour édition. Chaque ligne réagit à KNOB A et/ou KNOB B.",
     genH: "config.h généré — écraser NavLights_v2/config.h",
     genM: "model.js généré — écraser model.js",
+    modelHelp: "model.js contient les préréglages par défaut de ce configurateur (chargés à l'ouverture de la page et pour les tests Node.js). N'écrasez model.js que pour sauvegarder vos valeurs par défaut ; le firmware Arduino n'utilise que config.h.",
     copy: "Copier",
     copied: "Copié !",
-    phaseTip: "0–255 (Strobe : 128 = demi-période ; Fade : 255 = phase inversée)",
     chipPrefix: "Puce",
     defTag: "défaut",
+    tips: {
+      editingMem: "Mémoire (préréglage) en cours d'édition. Chaque modification des tables est enregistrée dans cette mémoire.",
+      modePills: "Basculer rapidement entre les 5 mémoires (synchronisé avec le sélecteur rotatif MODE).",
+      resetMode: "Réinitialise uniquement la mémoire sélectionnée aux valeurs d'origine de model.js.",
+      thOut: "Couche sur cette puce TM1814 : Main (couleur RGB), White (LED blanche W dédiée), RGBW (blanc virtuel R+G+B indépendant).",
+      thA: "KNOB A (feux de position, D8) : active cette ligne lorsque KNOB A est ON.",
+      thB: "KNOB B (strobe / balise, D10) : active cette ligne lorsque KNOB B est ON.",
+      colR: "Intensité du canal Rouge (0–255). Actif sur Main et RGBW.",
+      colG: "Intensité du canal Vert (0–255). Actif sur Main et RGBW.",
+      colB: "Intensité du canal Bleu (0–255). Actif sur Main et RGBW.",
+      colW: "Intensité du canal Blanc dédié W (0–255). Actif sur la couche White.",
+      thFn: "Mode d'animation : OFF = éteint, SOLID = fixe, STROBE = rafale d'éclats, FADE = respiration triangulaire (0→255→0).",
+      thFl: "Nombre d'éclats par rafale et par période (1–16) en mode STROBE.",
+      thPer: "STROBE : durée totale du cycle en ms. FADE : demi-période en ms (temps de montée ; cycle complet = 2× période).",
+      thOn: "Durée d'allumage d'un éclat en ms (mode STROBE).",
+      thBrk: "Pause entre deux éclats d'une même rafale en ms (mode STROBE).",
+      thPh: "Déphasage (0–255). STROBE : 128 = demi-période (alternance). FADE : 255 = respiration inversée.",
+      chips: "Nombre de puces TM1814 chaînées sur cette broche.",
+      ma: "Courant constant par canal R/G/B/W (6,5–38,0 mA), envoyé dans le préfixe TM1814.",
+      thrA: "Seuil d'impulsion PWM sur D8 : au-dessus, KNOB A passe à ON.",
+      thrB: "Seuil d'impulsion PWM sur D10 : au-dessus, KNOB B passe à ON.",
+      bandMax: "Borne supérieure de bande PWM [µs] sur D11 (MODE). Évaluée de haut en bas ; Landing couvre le reste.",
+      inhibit: "Délai [ms] sans trame PWM D11 avant d'activer le bouton physique MODE sur D16.",
+      swA: "Simule l'interrupteur KNOB A (Position, D8).",
+      swB: "Simule l'interrupteur KNOB B (Strobe / Balise, D10).",
+      swMode: "Simule le sélecteur MODE (PWM D11 / bouton D16) et charge la mémoire correspondante.",
+      initBtn: "Simule la séquence d'auto-test au démarrage du firmware.",
+      genH: "En-tête C pour Arduino Pro Micro — à coller dans NavLights_v2/config.h.",
+      genM: "Modèle JS par défaut du configurateur — inutile pour l'Arduino, sert uniquement à sauvegarder vos réglages par défaut.",
+    },
   },
 };
 
@@ -485,7 +599,6 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => { if (t[e.dataset.t]) e.textContent = t[e.dataset.t]; });
   document.querySelectorAll("[data-h]").forEach(e => { if (t[e.dataset.h]) e.textContent = t[e.dataset.h]; });
-  document.querySelectorAll("[data-ph]").forEach(e => { e.title = t.phaseTip; });
   document.querySelectorAll(".chiplbl").forEach((e, i) => {
     const ch = M.chips[i];
     e.textContent = `${t.chips} ${ch.pin} (${ch.name})`;
@@ -498,23 +611,87 @@ function applyLang() {
     e.textContent = `${t.bandMax} ${MODE_LABELS[MODE_KEYS[i]]}`;
   });
   const defTick = document.querySelector('.tick[data-i="0"]');
-  if (defTick) defTick.title = `${MODE_LABELS[MODE_KEYS[0]]} (${t.defTag})`;
+  if (defTick) defTick.dataset.tip = "swMode";
 }
 $("lang").value = lang;
 $("lang").onchange = e => { lang = e.target.value; localStorage.navLang2 = lang; applyLang(); };
+
+// ---- Global hover / focus tooltip ----
+(function setupTooltips() {
+  const tip = $("tip");
+  if (!tip || !document.addEventListener) return;
+  let activeEl = null;
+
+  const textFor = el => {
+    const k = el && el.dataset && el.dataset.tip;
+    if (!k) return "";
+    return ((T[lang] || T.en).tips || {})[k] || (T.en.tips && T.en.tips[k]) || "";
+  };
+
+  const place = (x, y) => {
+    const pad = 12;
+    const rect = tip.getBoundingClientRect ? tip.getBoundingClientRect() : { width: 260, height: 60 };
+    let left = x + 14;
+    let top = y + 16;
+    if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, x - rect.width - 12);
+    if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, y - rect.height - 12);
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  };
+
+  const show = (el, x, y) => {
+    const msg = textFor(el);
+    if (!msg) { hide(); return; }
+    activeEl = el;
+    tip.textContent = msg;
+    tip.classList.add("show");
+    tip.setAttribute("aria-hidden", "false");
+    place(x, y);
+  };
+
+  const hide = () => {
+    activeEl = null;
+    tip.classList.remove("show");
+    tip.setAttribute("aria-hidden", "true");
+  };
+
+  document.addEventListener("mouseover", e => {
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el) return;
+    show(el, e.clientX, e.clientY);
+  });
+  document.addEventListener("mousemove", e => {
+    if (activeEl) place(e.clientX, e.clientY);
+  });
+  document.addEventListener("mouseout", e => {
+    if (!activeEl) return;
+    const rel = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest("[data-tip]") : null;
+    if (rel !== activeEl) {
+      if (rel) show(rel, e.clientX, e.clientY);
+      else hide();
+    }
+  });
+  document.addEventListener("focusin", e => {
+    const el = e.target && e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!el || !el.getBoundingClientRect) return;
+    const r = el.getBoundingClientRect();
+    show(el, r.left + r.width / 2, r.bottom);
+  });
+  document.addEventListener("focusout", () => hide());
+})();
 
 // ---------- build Wiring & Inputs UI ----------
 (function buildWiring() {
   let chHtml = "";
   M.chips.forEach((ch, i) => {
-    chHtml += `<label><span class="chiplbl"></span><input id="nOut${i}" type="number" value="${ch.n}" min="1"></label>`;
+    chHtml += `<label data-tip="chips"><span class="chiplbl"></span><input id="nOut${i}" type="number" value="${ch.n}" min="1"></label>`;
   });
   $("chipsCfg").innerHTML = chHtml;
 
   let bHtml = "";
   for (let i = 0; i < MODE_KEYS.length - 1; i++) {
     const maxUs = M.inputs.SW_MODE.bands[i].max_us;
-    bHtml += `<label><span class="bandlbl"></span><input id="band${i}" type="number" value="${maxUs}" min="500" max="2500"></label>`;
+    bHtml += `<label data-tip="bandMax"><span class="bandlbl"></span><input id="band${i}" type="number" value="${maxUs}" min="500" max="2500"></label>`;
   }
   $("bands").innerHTML = bHtml;
 })();
@@ -539,34 +716,34 @@ const UI_ROWS = {}; // chipId -> [rowRefs x 3]
       <legend class="chiplegend">Chip ${chip.id} — ${chip.name} (${chip.pin})</legend>
       <table>
         <tr>
-          <th data-h="thOut">output</th>
-          <th class="center" title="KNOB A">A</th>
-          <th class="center" title="KNOB B">B</th>
-          <th class="center">R</th><th class="center">G</th><th class="center">B</th><th class="center">W</th>
-          <th data-h="thFn">function</th>
-          <th data-h="thFl">flashes</th>
-          <th data-h="thPer">period</th>
-          <th data-h="thOn">ON</th>
-          <th data-h="thBrk">break</th>
-          <th data-h="thPh" data-ph>phase</th>
+          <th data-h="thOut" data-tip="thOut">output</th>
+          <th class="center" data-tip="thA">A</th>
+          <th class="center" data-tip="thB">B</th>
+          <th class="center" data-tip="colR">R</th><th class="center" data-tip="colG">G</th><th class="center" data-tip="colB">B</th><th class="center" data-tip="colW">W</th>
+          <th data-h="thFn" data-tip="thFn">function</th>
+          <th data-h="thFl" data-tip="thFl">flashes</th>
+          <th data-h="thPer" data-tip="thPer">period</th>
+          <th data-h="thOn" data-tip="thOn">ON</th>
+          <th data-h="thBrk" data-tip="thBrk">break</th>
+          <th data-h="thPh" data-tip="thPh">phase</th>
         </tr>`;
     chip.layers.forEach((ldef, li) => {
       const pfx = `r_${chip.id}_${li}`;
       const isW = ldef.kind === "w";
       html += `<tr>
-        <td class="outlbl">${ldef.label}</td>
-        <td class="center"><input type="checkbox" id="${pfx}_swA" title="KNOB A"></td>
-        <td class="center"><input type="checkbox" id="${pfx}_swB" title="KNOB B"></td>
-        <td><input class="cval" id="${pfx}_r" type="number" min="0" max="255" ${isW ? "disabled" : ""}></td>
-        <td><input class="cval" id="${pfx}_g" type="number" min="0" max="255" ${isW ? "disabled" : ""}></td>
-        <td><input class="cval" id="${pfx}_b" type="number" min="0" max="255" ${isW ? "disabled" : ""}></td>
-        <td><input class="cval" id="${pfx}_w" type="number" min="0" max="255" ${isW ? "" : "disabled"}></td>
-        <td><select id="${pfx}_mode">${LMODES.map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("")}</select></td>
-        <td><input class="sval" id="${pfx}_fl" type="number" min="0" max="16"></td>
-        <td><input class="pval" id="${pfx}_per" type="number" min="0" max="65535"></td>
-        <td><input class="pval" id="${pfx}_on" type="number" min="0" max="65535"></td>
-        <td><input class="pval" id="${pfx}_gap" type="number" min="0" max="65535"></td>
-        <td><input class="sval" id="${pfx}_ph" type="number" min="0" max="255" data-ph></td>
+        <td class="outlbl" data-tip="thOut">${ldef.label}</td>
+        <td class="center"><input type="checkbox" id="${pfx}_swA" data-tip="thA"></td>
+        <td class="center"><input type="checkbox" id="${pfx}_swB" data-tip="thB"></td>
+        <td><input class="cval" id="${pfx}_r" type="number" min="0" max="255" data-tip="colR" ${isW ? "disabled" : ""}></td>
+        <td><input class="cval" id="${pfx}_g" type="number" min="0" max="255" data-tip="colG" ${isW ? "disabled" : ""}></td>
+        <td><input class="cval" id="${pfx}_b" type="number" min="0" max="255" data-tip="colB" ${isW ? "disabled" : ""}></td>
+        <td><input class="cval" id="${pfx}_w" type="number" min="0" max="255" data-tip="colW" ${isW ? "" : "disabled"}></td>
+        <td><select id="${pfx}_mode" data-tip="thFn">${LMODES.map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("")}</select></td>
+        <td><input class="sval" id="${pfx}_fl" type="number" min="0" max="16" data-tip="thFl"></td>
+        <td><input class="pval" id="${pfx}_per" type="number" min="0" max="65535" data-tip="thPer"></td>
+        <td><input class="pval" id="${pfx}_on" type="number" min="0" max="65535" data-tip="thOn"></td>
+        <td><input class="pval" id="${pfx}_gap" type="number" min="0" max="65535" data-tip="thBrk"></td>
+        <td><input class="sval" id="${pfx}_ph" type="number" min="0" max="255" data-tip="thPh"></td>
       </tr>`;
     });
     html += `</table></fieldset>`;
