@@ -11,7 +11,13 @@
  *   SW_A     -> D8  (PB4/PCINT4)  servo PWM, >THR_A_US = ON
  *   SW_B     -> D10 (PB6/PCINT6)  servo PWM, >THR_B_US = ON
  *   SW_MODE  -> D11 (PB7/PCINT7)  servo PWM bands -> preset 0..4
- *   MODE btn -> D16 (PB2)         button to GND cycles presets when no PWM
+ *   MODE btn -> D16 (PB2)         button to GND:
+ *                                   HOLD        -> test mode: servos ignored,
+ *                                                  both switches forced ON
+ *                                   DOUBLE-CLICK -> next MODE preset
+ *                                               (within BTN_DOUBLE_MS)
+ *                                 Button only cycles presets when no fresh
+ *                                 MODE PWM frames arrive (BTN_INHIBIT_MS).
  *
  * TM1814 chips have no latch -> refresh() is sent continuously.
  */
@@ -56,23 +62,61 @@ ISR(PCINT0_vect)
     capture(_BV(PB7), tMODE, usMODE, &fMODE);    // D11 = Selector MODE
 }
 
-// ---- MODE selection: PWM when fresh, else button cycling (default AIRMOBIS) ----
-static uint8_t btnPreset = DEFAULT_PRESET;
+// ---- MODE button (D16, to GND) ----
+//   hold  -> test mode: PWM inputs ignored, both switches ON (field test)
+//   2x click within BTN_DOUBLE_MS -> next preset (only without fresh MODE PWM)
+#define BTN_HOLD_MS     600     // press longer than this counts as hold, not click
+#define BTN_DOUBLE_MS   1000    // max gap between two clicks = double-click
+#define BTN_DEBOUNCE_MS 50
 
-static uint8_t activePreset()
+static uint8_t  btnPreset     = DEFAULT_PRESET;
+static uint8_t  btnLevel      = HIGH;   // last debounced pin state
+static uint32_t btnLastChange = 0;
+static bool     btnDown       = false;  // currently pressed
+static bool     btnTest       = false;  // hold -> test mode active
+static uint32_t btnDownAt     = 0;
+static uint32_t btnFirstClick = 0;      // release time of 1st click in burst
+static uint8_t  btnClicks     = 0;
+static bool     btnSelfTested = false;  // self-test already replayed this hold
+
+static void pollModeButton(uint32_t now)
 {
-    uint32_t now = millis();
+    uint8_t b = digitalRead(PIN_MODE_BTN);   // pull-up: pressed = LOW
+    if (b == btnLevel) return;               // no change
+    if (now - btnLastChange < BTN_DEBOUNCE_MS) return;
+    btnLevel = b;
+    btnLastChange = now;
+
+    if (!b) {                                // press edge
+        btnDown = true;
+        btnDownAt = now;
+        btnTest = true;                      // held -> test right away
+        btnSelfTested = false;               // allow self-test replay on hold
+        return;
+    }
+
+    // release edge
+    btnDown = false;
+    btnTest = false;
+    if (now - btnDownAt >= BTN_HOLD_MS)      // was a hold, not a click
+        return;
+
+    // short press = click; two clicks within BTN_DOUBLE_MS -> next preset
+    if (!btnClicks || now - btnFirstClick > BTN_DOUBLE_MS) {
+        btnClicks = 0;
+        btnFirstClick = now;
+    }
+    if (++btnClicks == 2) {
+        btnPreset = (btnPreset + 1) % NUM_PRESETS;
+        btnClicks = 0;
+    }
+}
+
+// MODE preset: fresh MODE PWM wins, otherwise the button-selected preset
+static uint8_t activePreset(uint32_t now)
+{
     if (fMODE && (now - fMODE < BTN_INHIBIT_MS))
         return modeBand(usMODE);
-
-    static uint8_t prev = 1;
-    static unsigned long t = 0;
-    uint8_t b = digitalRead(PIN_MODE_BTN);           // pull-up: pressed = LOW
-    if (!b && prev && now - t > 50) {                // debounced press
-        btnPreset = (btnPreset + 1) % NUM_PRESETS;
-        t = now;
-    }
-    prev = b;
     return btnPreset;
 }
 
@@ -106,15 +150,28 @@ void setup()
 
 void loop()
 {
-    uint8_t swMask = 0;
-    if (usA > THR_A_US) swMask |= SW_A_BIT;
-    if (usB > THR_B_US) swMask |= SW_B_BIT;
-    uint8_t preset = activePreset();
+    uint32_t now = millis();
+    pollModeButton(now);
 
-    uint32_t t = millis();
+    // long hold -> replay self-test once, then continue with selected preset
+    if (btnDown && !btnSelfTested && now - btnDownAt >= BTN_HOLD_MS) {
+        btnSelfTested = true;
+        selfTest();
+        now = millis();
+    }
+
+    uint8_t preset = activePreset(now);
+
+    // button held -> test mode: both switches ON, servo inputs ignored
+    uint8_t swMask = btnTest ? (SW_A_BIT | SW_B_BIT) : 0;
+    if (!btnTest) {
+        if (usA > THR_A_US) swMask |= SW_A_BIT;
+        if (usB > THR_B_US) swMask |= SW_B_BIT;
+    }
+
     uint8_t v[4];
     for (uint8_t c = 0; c < NUM_CHIPS; c++) {
-        resolve_chip(PRESETS[preset][c], swMask, t, v);
+        resolve_chip(PRESETS[preset][c], swMask, now, v);
         outputs[c]->fill(v[0], v[1], v[2], v[3]);
     }
 

@@ -153,8 +153,8 @@ static const LayerCfg PRESETS[NUM_PRESETS][NUM_CHIPS][NUM_LAYERS] PROGMEM = {
 #define THR_A_US  1500
 #define THR_B_US  1500
 
-// MODE bands (top-down first match): <0 AIRMOBIS, <0 BOEING, <0 AIRBUS, <0 FIGHTER, else LANDING
-static const uint16_t MODE_BAND_MAX[NUM_PRESETS] = {0, 0, 0, 0, 0xFFFF};
+// MODE bands (top-down first match): <1200 AIRMOBIS, <1400 BOEING, <1600 AIRBUS, <1800 FIGHTER, else LANDING
+static const uint16_t MODE_BAND_MAX[NUM_PRESETS] = {1200, 1400, 1600, 1800, 0xFFFF};
 
 static inline uint8_t modeBand(uint16_t us)
 {
