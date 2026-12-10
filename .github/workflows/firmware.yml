@@ -6,6 +6,12 @@ on:
     paths:
       - 'NavLights_v2/**'
       - 'flasher/**'
+      - 'index.html'
+      - 'configurator_v2.html'
+      - 'model.js'
+      - 'engine.js'
+      - 'flash.js'
+      - 'hexpatch.js'
       - '.github/workflows/firmware.yml'
   workflow_dispatch:
 
