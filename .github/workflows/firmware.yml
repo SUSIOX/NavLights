@@ -40,8 +40,19 @@ jobs:
       - name: Stage Pages site
         run: |
           mkdir -p _site
-          cp flasher/index.html flasher/app.js _site/
+          cp index.html configurator_v2.html model.js engine.js flash.js hexpatch.js _site/
+          cp -r flasher _site/flasher
           cp NavLights_v2/build/arduino.avr.leonardo/NavLights_v2.ino.hex _site/firmware.hex
+
+      - name: Extract PRESETS layout for hex patching
+        run: |
+          OBJDUMP=$(ls "$HOME"/.arduino15/packages/arduino/tools/avr-gcc/*/bin/avr-objdump | head -1)
+          set -- $($OBJDUMP -t NavLights_v2/build/arduino.avr.leonardo/NavLights_v2.ino.elf \
+                   | awk '$NF=="_ZL7PRESETS"{print $1, $5}')
+          python3 -c "import json; \
+            json.dump({'presets_addr': int('$1',16), 'presets_size': int('$2',16)}, \
+                      open('_site/layout.json','w'))"
+          cat _site/layout.json
 
       - uses: actions/configure-pages@v5
 

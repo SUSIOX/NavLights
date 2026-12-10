@@ -33,10 +33,13 @@ Po startu i při hold-testu proběhne self-test (postupné rozsvěcování + RGB
 
 ## Online flasher
 
-Na GitHub Pages běží webový flasher (Chrome/Edge, Web Serial):
-`https://susiox.github.io/NavLights/` — nahraje `firmware.hex`, který
-GitHub Actions poskládá při každém pushi do `master`. Detailní návod
-je na stránce samotné.
+Konfigurátor (`index.html`) má vestavěné tlačítko **Flash do Arduina**
+(Chrome/Edge, Web Serial): nahraje **aktuální model z hlavní stránky** —
+tabulka `PRESETS` se přepíše v `.hexu`, zbytek firmware zůstane.
+`firmware.hex` + `layout.json` buildí GitHub Actions při pushi do `master`.
+
+Samostatná stránka `/flasher/` flashuje neupravený `firmware.hex`
+(načte se z `/NavLights/firmware.hex`, umí i vlastní .hex soubor).
 
 ## Programování
 

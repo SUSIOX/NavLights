@@ -372,6 +372,24 @@
       <h2 data-tip="genH"><span data-t="genH">Generated config.h — overwrite NavLights_v2/config.h</span> <button type="button" id="copyH" data-t="copy">Copy</button></h2>
       <textarea id="outH" readonly></textarea>
     </div>
+    <div>
+      <h2>Flash do Arduina <span class="hint" style="font-weight:400">(Chrome/Edge · Web Serial)</span></h2>
+      <div class="modebar" style="margin-bottom:8px">
+        <div class="modepills">
+          <button type="button" id="frReset">1. Reset do bootloaderu</button>
+          <button type="button" id="frFlash" disabled>2. Connect &amp; Flash</button>
+        </div>
+      </div>
+      <progress id="frProg" max="100" value="0" style="width:100%"></progress>
+      <div id="frLog" style="font-family:ui-monospace,monospace;font-size:.78rem;color:#9ab;white-space:pre-wrap;min-height:1.2em;margin-top:6px"></div>
+      <div class="hint" id="frHint"></div>
+      <div class="hint">
+        Flashuje <b>aktuální model z této stránky</b> — tabulka PRESETS se přepíše
+        v .hexu, zbytek firmware zůstane beze změny. Pro trvalou změnu
+        ulož model.js / config.h. Návod: reset → počkej ~2 s → vyber nový port
+        (bootloader). Firefox/Safari nepodporují.
+      </div>
+    </div>
     <details class="modelbox">
       <summary data-tip="genM">
         <span class="summary-left"><span data-t="genM">Generated model.js — overwrite model.js</span></span>
@@ -1067,6 +1085,76 @@ applyLang();
 selectMode(Math.max(0, MODE_KEYS.indexOf(M.defaultMode)));
 changed();
 frame();
+</script>
+<script type="module">
+// Flash do Arduina - patchne PRESETS tabulku v firmware.hex aktuálnim
+//BerryBean modelem z teto stranky (M) a nahraje ho pres Web Serial.
+import { resetToBootloader, flashHex, flashErrorHint, webSerialSupported } from './flash.js';
+import { patchedHex } from './hexpatch.js';
+
+const frReset = document.getElementById('frReset');
+const frFlash = document.getElementById('frFlash');
+const frProg  = document.getElementById('frProg');
+const frLog   = document.getElementById('frLog');
+const frHint  = document.getElementById('frHint');
+
+const frLogMsg = (msg, cls = '') => {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = msg;
+  frLog.appendChild(d);
+  frLog.scrollTop = frLog.scrollHeight;
+};
+
+frReset.addEventListener('click', async () => {
+  if (!webSerialSupported()) {
+    frLogMsg('Web Serial není v tomto prohlížeči podporován — použij Chrome nebo Edge.', 'err');
+    return;
+  }
+  frReset.disabled = true;
+  frHint.textContent = '';
+  frLogMsg('Vyber port připojeného Pro Micro…');
+  try {
+    const ok = await resetToBootloader();
+    if (!ok) { frLogMsg('Výběr portu zrušen.'); return; }
+    frLogMsg('Reset odeslán — deska se restartuje do bootloaderu (~2 s).', 'ok');
+    frHint.textContent = 'Teď klikni „2. Connect & Flash" a vyber NOVÝ port (bootloader).';
+    frFlash.disabled = false;
+  } catch (err) {
+    frLogMsg(`Reset selhal: ${err.message || err}`, 'err');
+    frHint.textContent = 'Zkus double-tap RST→GND na desce a pak rovnou krok 2.';
+    frFlash.disabled = false;
+  } finally {
+    frReset.disabled = false;
+  }
+});
+
+frFlash.addEventListener('click', async () => {
+  if (!webSerialSupported()) {
+    frLogMsg('Web Serial není v tomto prohlížeči podporován — použij Chrome nebo Edge.', 'err');
+    return;
+  }
+  frFlash.disabled = true;
+  frProg.value = 0;
+  try {
+    frLogMsg('Skládám hex z aktuálního modelu…');
+    const hex = await patchedHex(M);
+    frLogMsg('Vyber port BOOTLOADERU (nově připojené zařízení)…');
+    await flashHex(hex, (label, pct) => {
+      frProg.value = pct;
+      frLogMsg(`[${pct}%] ${label}`);
+    });
+    frProg.value = 100;
+    frLogMsg('Hotovo — firmware s aktuálním configem nahráno a ověřeno.', 'ok');
+    frHint.textContent = 'Deska se restartuje do normálního režimu.';
+  } catch (err) {
+    frProg.value = 0;
+    frLogMsg(`Chyba: ${err.message || err}`, 'err');
+    frHint.textContent = flashErrorHint(err);
+  } finally {
+    frFlash.disabled = false;
+  }
+});
 </script>
 </body>
 </html>
