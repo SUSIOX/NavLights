@@ -1093,8 +1093,8 @@ frame();
 <script type="module">
 // Flash do Arduina - patchne PRESETS tabulku v firmware.hex aktuálnim
 //BerryBean modelem z teto stranky (M) a nahraje ho pres Web Serial.
-import { resetToBootloader, flashHex, flashErrorHint, webSerialSupported, knownPorts } from './flash.js';
-import { patchedHex } from './hexpatch.js';
+import { resetToBootloader, flashHex, flashErrorHint, webSerialSupported, knownPorts } from './flash.js?v=3';
+import { patchedHex } from './hexpatch.js?v=3';
 
 const frReset = document.getElementById('frReset');
 const frFlash = document.getElementById('frFlash');

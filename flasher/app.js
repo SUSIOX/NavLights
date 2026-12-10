@@ -2,7 +2,7 @@
 // The configurator page has the same flow but flashes the live model.
 
 import { resetToBootloader, flashHex, flashErrorHint, webSerialSupported, knownPorts }
-  from '../flash.js';
+  from '../flash.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const btnReset = $('btnReset');
