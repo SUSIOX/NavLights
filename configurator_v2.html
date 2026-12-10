@@ -375,6 +375,10 @@
     <div>
       <h2>Flash do Arduina <span class="hint" style="font-weight:400">(Chrome/Edge · Web Serial)</span></h2>
       <div class="modebar" style="margin-bottom:8px">
+        <select id="frPort" style="flex:1"><option value="">— Automaticky vybrat port —</option></select>
+        <button type="button" id="frPorts">Obnovit</button>
+      </div>
+      <div class="modebar" style="margin-bottom:8px">
         <div class="modepills">
           <button type="button" id="frReset">1. Reset do bootloaderu</button>
           <button type="button" id="frFlash" disabled>2. Connect &amp; Flash</button>
@@ -1089,7 +1093,7 @@ frame();
 <script type="module">
 // Flash do Arduina - patchne PRESETS tabulku v firmware.hex aktuálnim
 //BerryBean modelem z teto stranky (M) a nahraje ho pres Web Serial.
-import { resetToBootloader, flashHex, flashErrorHint, webSerialSupported } from './flash.js';
+import { resetToBootloader, flashHex, flashErrorHint, webSerialSupported, knownPorts } from './flash.js';
 import { patchedHex } from './hexpatch.js';
 
 const frReset = document.getElementById('frReset');
@@ -1097,6 +1101,26 @@ const frFlash = document.getElementById('frFlash');
 const frProg  = document.getElementById('frProg');
 const frLog   = document.getElementById('frLog');
 const frHint  = document.getElementById('frHint');
+const frPort  = document.getElementById('frPort');
+const frPorts = document.getElementById('frPorts');
+
+let frPortList = [];
+async function refreshPorts() {
+  frPortList = await knownPorts();
+  const sel = frPort.value;
+  frPort.innerHTML = '<option value="">— Automaticky vybrat port —</option>';
+  frPortList.forEach((p, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = p.label;
+    frPort.appendChild(o);
+  });
+  if (frPortList[sel]) frPort.value = sel;
+}
+frPorts.addEventListener('click', refreshPorts);
+refreshPorts().catch(() => {});
+const selectedTransport = () =>
+  frPort.value === '' ? undefined : frPortList[+frPort.value]?.transport;
 
 const frLogMsg = (msg, cls = '') => {
   const d = document.createElement('div');
@@ -1115,11 +1139,12 @@ frReset.addEventListener('click', async () => {
   frHint.textContent = '';
   frLogMsg('Vyber port připojeného Pro Micro…');
   try {
-    const ok = await resetToBootloader();
+    const ok = await resetToBootloader(selectedTransport());
     if (!ok) { frLogMsg('Výběr portu zrušen.'); return; }
     frLogMsg('Reset odeslán — deska se restartuje do bootloaderu (~2 s).', 'ok');
     frHint.textContent = 'Teď klikni „2. Connect & Flash" a vyber NOVÝ port (bootloader).';
     frFlash.disabled = false;
+    refreshPorts().catch(() => {});
   } catch (err) {
     frLogMsg(`Reset selhal: ${err.message || err}`, 'err');
     frHint.textContent = 'Zkus double-tap RST→GND na desce a pak rovnou krok 2.';
@@ -1143,7 +1168,7 @@ frFlash.addEventListener('click', async () => {
     await flashHex(hex, (label, pct) => {
       frProg.value = pct;
       frLogMsg(`[${pct}%] ${label}`);
-    });
+    }, selectedTransport());
     frProg.value = 100;
     frLogMsg('Hotovo — firmware s aktuálním configem nahráno a ověřeno.', 'ok');
     frHint.textContent = 'Deska se restartuje do normálního režimu.';

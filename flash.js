@@ -16,13 +16,30 @@ export function webSerialSupported() {
   return WebSerialTransport.isSupported();
 }
 
+const hex16 = (v) => (v === undefined ? '?' : '0x' + v.toString(16).padStart(4, '0'));
+
+// Ports the user already granted access to (Web Serial cannot enumerate
+// the rest - the browser picker is the only way to authorize a new one).
+// Returns [{ transport, label, info }] for a <select>.
+export async function knownPorts() {
+  if (!webSerialSupported()) return [];
+  const ports = await WebSerialTransport.getPorts();
+  return ports.map((transport, i) => {
+    const info = transport.port?.getInfo?.() || {};
+    const label = info.usbVendorId !== undefined
+      ? `Port ${i + 1} — ${hex16(info.usbVendorId)}:${hex16(info.usbProductId)}`
+      : `Port ${i + 1}`;
+    return { transport, label, info };
+  });
+}
+
 // Step 1: 1200-baud touch -> board reboots into Caterina bootloader.
-// Requires a user gesture (port picker). Returns true if a port was picked.
-export async function resetToBootloader() {
-  // v1.x API: static requestPort() opens the picker and returns a transport
-  let t;
+// Pass a transport from knownPorts() to skip the port picker.
+// Returns true if a port was picked/opened, false if picker cancelled.
+export async function resetToBootloader(transport) {
+  let t = transport;
   try {
-    t = await WebSerialTransport.requestPort();
+    t = t ?? await WebSerialTransport.requestPort();
     await t.open(1200);
     await t.write(new Uint8Array([0x00]));
     await t.close();
@@ -35,9 +52,10 @@ export async function resetToBootloader() {
 }
 
 // Step 2: open bootloader port and flash + verify the hex.
+// Pass a transport from knownPorts() to skip the port picker.
 // onProgress(label, pct) is called during upload/verify.
-export async function flashHex(hex, onProgress = () => {}) {
-  const t = await WebSerialTransport.requestPort();
+export async function flashHex(hex, onProgress = () => {}, transport) {
+  const t = transport ?? await WebSerialTransport.requestPort();
   try {
     await t.open(BOARD.baudRate);
     const avr = new AVR109(t, BOARD, { retry: { syncAttempts: 5 } });
