@@ -1121,6 +1121,7 @@ frPorts.addEventListener('click', refreshPorts);
 refreshPorts().catch(() => {});
 const selectedTransport = () =>
   frPort.value === '' ? undefined : frPortList[+frPort.value]?.transport;
+globalThis.__flashLog = (msg) => frLogMsg(msg);
 
 const frLogMsg = (msg, cls = '') => {
   const d = document.createElement('div');

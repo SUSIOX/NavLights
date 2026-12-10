@@ -60,7 +60,14 @@ export async function flashHex(hex, onProgress = () => {}, transport) {
     await t.open(BOARD.baudRate);
     // longer timeout + explicit sync probe: fails fast with a clear error
     // when the app port (running firmware) was picked instead of bootloader
-    const avr = new AVR109(t, { ...BOARD, timeout: 20000 }, { retry: { syncAttempts: 5 } });
+    const avr = new AVR109(t, { ...BOARD, timeout: 20000 }, {
+      retry: { syncAttempts: 5 },
+      // surface protocol debug lines to the page log when available
+      logger: (level, msg) => {
+        if (level !== 'debug') return;
+        try { globalThis.__flashLog?.(msg); } catch { /* ignore */ }
+      },
+    });
     await avr.sync(3);
     await avr.bootload(hex, onProgress);
   } finally {

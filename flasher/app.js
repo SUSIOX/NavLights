@@ -31,6 +31,7 @@ btnPorts.addEventListener('click', () => refreshPorts().catch(() => {}));
 refreshPorts().catch(() => {});
 const selectedTransport = () =>
   portSel.value === '' ? undefined : portList[+portSel.value]?.transport;
+globalThis.__flashLog = (msg) => log(msg);
 
 let hexOverride = null;
 let hexPromise  = null;
