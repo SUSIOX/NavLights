@@ -49,6 +49,7 @@ jobs:
           cp index.html configurator_v2.html model.js engine.js flash.js hexpatch.js _site/
           cp -r flasher _site/flasher
           cp NavLights_v2/build/arduino.avr.leonardo/NavLights_v2.ino.hex _site/firmware.hex
+          printf '/*\n  Cache-Control: no-cache\n' > _site/_headers
 
       - name: Extract PRESETS layout for hex patching
         run: |
