@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NavLights v2 — configurator & simulator</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background:#14161a; color:#ddd; margin:0; padding:18px; }
+  h1 { font-size:1.2rem; margin:0 0 12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  h2 { font-size:.95rem; margin:14px 0 6px; color:#9ab; display:flex; align-items:center; justify-content:space-between; }
+  .wrap { display:grid; grid-template-columns: minmax(680px, max-content) minmax(360px, 1fr); gap:20px; max-width:1600px; align-items:start; }
+  @media (max-width: 1120px) { .wrap { grid-template-columns: 1fr; } }
+  fieldset { border:1px solid #333; border-radius:8px; margin:0 0 10px; padding:8px 10px 10px; width:100%; box-sizing:border-box; }
+  legend { color:#8cf; font-size:.85rem; padding:0 6px; font-weight:600; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.82rem; margin:4px 0; }
+  input[type=number] { width:56px; background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:3px 5px; font-variant-numeric:tabular-nums; }
+  input[type=number]:disabled { opacity:.32; background:#191b20; }
+  select { background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:3px 5px; }
+  button { background:#222; color:#ddd; border:1px solid #444; border-radius:5px; padding:4px 10px; cursor:pointer; font-size:.8rem; }
+  button:hover { border-color:#789; }
+  table { border-collapse:collapse; width:100%; font-size:.78rem; }
+  th { color:#8cf; text-align:left; padding:3px 4px; font-weight:600; white-space:nowrap; }
+  td { padding:3px 4px; white-space:nowrap; }
+  td.outlbl { font-weight:600; color:#cfd6e0; min-width:105px; }
+  td input[type=number].cval { width:44px; }
+  td input[type=number].pval { width:50px; }
+  td input[type=number].sval { width:38px; }
+  td.center, th.center { text-align:center; }
+
+  .modebar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+             background:#0f1217; border:1px solid #333; border-radius:8px; padding:8px 12px; margin-bottom:10px; }
+  .modepills { display:flex; gap:6px; flex-wrap:wrap; }
+  .modepill { padding:5px 10px; border-radius:6px; border:1px solid #3a404a; background:#1a1e24; color:#aab; font-weight:600; font-size:.8rem; }
+  .modepill.active { background:#2b4768; color:#ffd75e; border-color:#5b8ec9; }
+
+  #stage { background:#0b0d10; border:1px solid #333; border-radius:10px; padding:16px; }
+  .drone { display:flex; align-items:center; justify-content:space-around; margin:14px 0 18px; gap:12px; }
+  .pod { text-align:center; }
+  .pods-center { display:flex; flex-direction:column; gap:14px; align-items:center; }
+  .led { width:38px; height:38px; border-radius:50%; background:#1e2126; border:1px solid #333;
+         transition:background .04s; margin:2px auto; }
+  .lbl { font-size:.74rem; color:#889; margin-top:6px; }
+  .switches { display:flex; gap:24px; justify-content:center; align-items:flex-end; margin:10px 0 14px; flex-wrap:wrap; }
+  .sw { text-align:center; }
+  .sw small { display:block; margin-top:6px; color:#899; font-size:.76rem; }
+
+  /* 3D illuminated rocker switch (adapted from jkantner) */
+  .switch {
+    --hue: 223;
+    --hue2: 133;
+    --trans-dur: 0.3s;
+    --trans-timing: cubic-bezier(0.83,0,0.17,1);
+    font-size: 13px;
+    display: block;
+    background-color: hsl(var(--hue),10%,40%);
+    border-radius: 0.375em;
+    box-shadow:
+      0 4.375em 2em hsl(var(--hue),10%,30%) inset,
+      0 0.125em 0 hsl(var(--hue),10%,40%) inset,
+      0 0 0.375em hsla(var(--hue),10%,10%,0.5);
+    margin: 0 auto;
+    position: relative;
+    transition:
+      background-color var(--trans-dur) var(--trans-timing),
+      box-shadow var(--trans-dur) var(--trans-timing);
+    width: 3.75em;
+    height: 8.75em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .switch, .switch *, .switch *::before, .switch *::after {
+    border: 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  .switch:has(.switch__input:focus-visible) { outline: 2px solid #8cf; outline-offset: 3px; }
+  .switch__input,
+  .switch__lever,
+  .switch__lever-half-top,
+  .switch__lever-half-bottom,
+  .switch__lever-shadow,
+  .switch__lever-shadow:before,
+  .switch__lever-shadow:after { display: block; }
+  .switch__input,
+  .switch__label,
+  .switch__lever-half-top,
+  .switch__lever-half-bottom,
+  .switch__lever-shadow,
+  .switch__lever-shadow:before,
+  .switch__lever-shadow:after { position: absolute; }
+  .switch__input {
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    opacity: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .switch__label { overflow: hidden; width: 1px; height: 1px; }
+  .switch__lever,
+  .switch__lever-shadow { pointer-events: none; }
+  .switch__lever {
+    background-color: hsla(var(--hue),10%,30%);
+    border-radius: 0.25em;
+    box-shadow:
+      0 0 0.25em hsl(var(--hue),10%,10%) inset,
+      0.75em 0 0.5em hsl(var(--hue),10%,40%) inset;
+    margin: 0.375em;
+    position: relative;
+    perspective: 24em;
+    transition:
+      background-color var(--trans-dur) var(--trans-timing),
+      box-shadow var(--trans-dur) var(--trans-timing);
+    width: calc(100% - 0.75em);
+    height: calc(100% - 0.75em);
+  }
+  .switch__lever:before {
+    background-image: linear-gradient(hsla(var(--hue),10%,10%,0),hsla(var(--hue),10%,10%,0.2));
+    border-radius: inherit;
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .switch__lever-half-top,
+  .switch__lever-half-bottom {
+    display: flex;
+    justify-content: center;
+    left: 0.125em;
+    padding: 0.5em;
+    width: calc(100% - 0.25em);
+    height: calc(50% - 0.125em);
+    transition:
+      background-color var(--trans-dur) var(--trans-timing),
+      transform var(--trans-dur) var(--trans-timing);
+  }
+  .switch__lever-half-top {
+    background-color: hsl(var(--hue),10%,35%);
+    border-radius: 0.25em 0.25em 0 0;
+    bottom: 50%;
+    transform-origin: 50% 100%;
+  }
+  .switch__lever-half-top:before,
+  .switch__lever-half-bottom:before {
+    content: "";
+    display: block;
+    transition:
+      background-color var(--trans-dur) var(--trans-timing),
+      box-shadow var(--trans-dur) var(--trans-timing);
+  }
+  .switch__lever-half-top:before {
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 0.125em hsl(var(--hue),10%,25%) inset,
+      0 0.25em 0 hsl(var(--hue),10%,40%) inset,
+      0 0.125em 0 hsl(var(--hue),10%,40%);
+    width: 1em;
+    height: 1em;
+  }
+  .switch__lever-half-bottom {
+    background-color: hsl(var(--hue),10%,40%);
+    border-radius: 0 0 0.25em 0.25em;
+    align-items: flex-end;
+    top: 50%;
+    transform: rotateX(-35deg);
+    transform-origin: 50% 0;
+  }
+  .switch__lever-half-bottom:before {
+    background-color: hsl(var(--hue2),10%,25%);
+    box-shadow:
+      0 0.125em 0 hsl(var(--hue2),10%,20%) inset,
+      0 -0.0625em 0 hsl(var(--hue),10%,40%) inset,
+      0 0 0.5em hsla(var(--hue2),90%,45%,0);
+    width: 0.25em;
+    height: 1.125em;
+  }
+  .switch__lever-shadow {
+    border-radius: 0.25em;
+    overflow: hidden;
+    top: 0.5em;
+    right: 0;
+    width: 5em;
+    height: calc(100% - 0.25em);
+  }
+  .switch__lever-shadow:before,
+  .switch__lever-shadow:after {
+    background-color: hsla(var(--hue),10%,10%,0.25);
+    content: "";
+    left: 1.625em;
+    width: 3em;
+    height: 50%;
+    transition:
+      background-color var(--trans-dur) var(--trans-timing),
+      transform var(--trans-dur) var(--trans-timing);
+  }
+  .switch__lever-shadow:before {
+    border-radius: 1.5em 0 0 0 / 1em 0 0 0;
+    transform-origin: 0 100%;
+  }
+  .switch__lever-shadow:after {
+    border-radius: 0.25em;
+    bottom: 0;
+    transform: skewX(-10deg);
+    transform-origin: 0 0;
+  }
+  .switch__input:checked ~ .switch__lever .switch__lever-half-top {
+    background-color: hsl(var(--hue),10%,25%);
+    transform: rotateX(35deg);
+  }
+  .switch__input:checked ~ .switch__lever .switch__lever-half-top:before {
+    box-shadow:
+      0 0 0 0.125em hsl(var(--hue),10%,15%) inset,
+      0 0.25em 0 hsl(var(--hue),10%,30%) inset,
+      0 0.125em 0 hsl(var(--hue),10%,30%);
+  }
+  .switch__input:checked ~ .switch__lever .switch__lever-half-bottom {
+    background-color: hsl(var(--hue),10%,35%);
+    transform: rotateX(0);
+  }
+  .switch__input:checked ~ .switch__lever .switch__lever-half-bottom:before {
+    background-color: hsl(var(--hue2),90%,45%);
+    box-shadow:
+      0 0.125em 0 hsl(var(--hue2),90%,20%) inset,
+      0 -0.0625em 0 hsl(var(--hue),10%,40%) inset,
+      0 0 0.5em hsla(var(--hue2),90%,45%,1);
+  }
+  .switch__input:checked ~ .switch__lever-shadow:before { transform: rotate(-10deg); }
+  .switch__input:checked ~ .switch__lever-shadow:after { transform: skewX(0) scaleY(0.85); }
+  .knob:focus-visible { outline:2px solid #8cf; outline-offset:3px; }
+
+  /* rotary (knob) switch */
+  .knobwrap { position:relative; width:166px; height:142px; margin:0 auto; }
+  .knob { position:absolute; left:50%; top:54%; width:74px; height:74px; margin:-37px 0 0 -37px;
+          border-radius:50%; cursor:pointer; transition:transform .16s ease;
+          background:radial-gradient(circle at 34% 28%, #6a7076, #33383d 55%, #1b1e22);
+          border:2px solid #0b0d10;
+          box-shadow:0 5px 12px #000c, inset 0 2px 3px #ffffff2e, inset 0 -4px 8px #0009;
+          user-select:none; }
+  .knob::before { content:""; position:absolute; left:50%; top:5px; width:5px; height:24px; margin-left:-2.5px;
+                  border-radius:3px; background:#ffd75e; box-shadow:0 0 7px #ffd75e99; }
+  .knob::after { content:""; position:absolute; inset:8px; border-radius:50%;
+                 background:repeating-conic-gradient(#00000022 0deg 6deg, transparent 6deg 12deg);
+                 -webkit-mask:radial-gradient(circle, transparent 58%, #000 60%); }
+  .tick { position:absolute; font-size:.66rem; color:#778; transform:translate(-50%,-50%);
+          cursor:pointer; user-select:none; padding:2px 4px; border-radius:4px; white-space:nowrap; }
+  .tick:hover { color:#ccc; }
+  .tick.on { color:#ffd75e; font-weight:700; text-shadow:0 0 6px #ffd75e88; }
+
+  .initbtn { min-width:64px; padding:8px 12px; border-radius:6px; border:1px solid #48c; background:#222; color:#ccc; font-weight:600; }
+  .initbtn.on { background:#2a7d3f; color:#fff; border-color:#3fa75c; }
+
+  textarea { width:100%; height:260px; background:#0b0d10; color:#9fe8b0; border:1px solid #333;
+             border-radius:8px; font-family:ui-monospace,monospace; font-size:.73rem; padding:10px; box-sizing:border-box; }
+  .hint { font-size:.74rem; color:#778; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .wiring-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 16px; }
+  @media (max-width: 720px) { .grid2, .wiring-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>
+  <span data-t="title">NavLights v2 — configurator &amp; simulator</span>
+  <select id="lang" aria-label="Language" style="font-size:.85rem">
+    <option value="en">EN</option>
+    <option value="cz">CZ</option>
+    <option value="fr">FR</option>
+  </select>
+</h1>
+
+<div class="wrap">
+  <div>
+    <div class="modebar">
+      <div>
+        <span class="hint" data-t="editingMem">Editing memory:</span>
+        <strong id="activeModeName" style="color:#ffd75e; margin-left:4px">AIRMOBIS</strong>
+      </div>
+      <div class="modepills" id="modePills"></div>
+      <button id="btnResetMode" type="button" data-t="resetMode">Reset memory</button>
+    </div>
+
+    <div id="chipBoxes"></div>
+
+    <fieldset>
+      <legend data-t="fsGlobal">Wiring &amp; inputs</legend>
+      <div class="wiring-grid">
+        <div id="chipsCfg"></div>
+        <div>
+          <label><span data-t="ma">Current per channel [mA]</span> <input id="ma" type="number" value="38" min="6.5" max="38" step="0.5"></label>
+          <label><span data-t="thrA">KNOB A threshold [µs]</span> <input id="thrA" type="number" min="500" max="2500"></label>
+          <label><span data-t="thrB">KNOB B threshold [µs]</span> <input id="thrB" type="number" min="500" max="2500"></label>
+          <div id="bands"></div>
+          <label><span data-t="inhibit">Button inhibit [ms]</span> <input id="inhibit" type="number" min="0"></label>
+        </div>
+      </div>
+      <div class="hint" data-t="globalHint" style="margin-top:6px">
+        PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.
+      </div>
+    </fieldset>
+  </div>
+
+  <div>
+    <div id="stage">
+      <div class="switches">
+        <div class="sw">
+          <label class="switch">
+            <input class="switch__input" id="rkA" type="checkbox" role="switch">
+            <span class="switch__lever-shadow"></span>
+            <span class="switch__lever">
+              <span class="switch__lever-sides"></span>
+              <span class="switch__lever-half-top"></span>
+              <span class="switch__lever-half-bottom"></span>
+            </span>
+            <span class="switch__label">KNOB A</span>
+          </label>
+          <small data-t="swALbl">KNOB A — Position</small>
+        </div>
+        <div class="sw">
+          <label class="switch">
+            <input class="switch__input" id="rkB" type="checkbox" role="switch">
+            <span class="switch__lever-shadow"></span>
+            <span class="switch__lever">
+              <span class="switch__lever-sides"></span>
+              <span class="switch__lever-half-top"></span>
+              <span class="switch__lever-half-bottom"></span>
+            </span>
+            <span class="switch__label">KNOB B</span>
+          </label>
+          <small data-t="swBLbl">KNOB B — Strobe / Beacon</small>
+        </div>
+        <div class="sw">
+          <div class="knobwrap"><div class="knob" id="knob" tabindex="0" role="button" aria-label="Selector MODE"></div><div id="ticks"></div></div>
+          <small data-t="modeLbl">Selector MODE (memory)</small>
+        </div>
+        <div class="sw">
+          <button id="swT" class="initbtn" type="button">INIT</button>
+          <small data-t="init">initialization</small>
+        </div>
+      </div>
+
+      <div class="drone" id="drone"></div>
+      <div class="hint" data-t="simHint">
+        Switching MODE selects that memory and loads its preset tables for editing. Each row activates on KNOB A and/or KNOB B; layers combine per channel.
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h2><span data-t="genH">Generated config.h — overwrite NavLights_v2/config.h</span> <button type="button" id="copyH" data-t="copy">Copy</button></h2>
+        <textarea id="outH" readonly></textarea>
+      </div>
+      <div>
+        <h2><span data-t="genM">Generated model.js — overwrite model.js</span> <button type="button" id="copyM" data-t="copy">Copy</button></h2>
+        <textarea id="outM" readonly></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="model.js"></script>
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MODEL0 = window.MODEL;
+let M = JSON.parse(JSON.stringify(MODEL0));
+const MODE_KEYS = M.modeOrder;
+const LMODES = [["off","OFF"],["solid","SOLID"],["strobe","STROBE"],["fade","FADE"]];
+const MODE_LABELS = {
+  AIRMOBIS: "Airmobis",
+  BOEING:   "Boeing",
+  AIRBUS:   "Airbus",
+  FIGHTER:  "Fighter",
+  LANDING:  "Landing",
+};
+
+// ---- i18n ----
+const T = {
+  en: {
+    title: "NavLights v2 — configurator & simulator",
+    editingMem: "Editing memory:",
+    resetMode: "Reset memory",
+    fsGlobal: "Wiring & inputs",
+    ma: "Current per channel [mA]",
+    thrA: "KNOB A threshold [µs]",
+    thrB: "KNOB B threshold [µs]",
+    inhibit: "Button inhibit [ms]",
+    globalHint: "PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.",
+    chips: "TM1814 chips",
+    bandMax: "band max",
+    thOut: "output",
+    thFn: "function",
+    thFl: "flashes",
+    thPer: "period",
+    thOn: "ON",
+    thBrk: "break",
+    thPh: "phase",
+    swALbl: "KNOB A — Position",
+    swBLbl: "KNOB B — Strobe / Beacon",
+    modeLbl: "Selector MODE (memory)",
+    init: "initialization",
+    simHint: "Switching MODE selects that memory and loads its preset tables for editing. Each row activates on KNOB A and/or KNOB B; layers combine per channel.",
+    genH: "Generated config.h — overwrite NavLights_v2/config.h",
+    genM: "Generated model.js — overwrite model.js",
+    copy: "Copy",
+    copied: "Copied!",
+    phaseTip: "0–255 (Strobe: 128 = half period; Fade: 255 = inverted)",
+    chipPrefix: "Chip",
+    defTag: "default",
+  },
+  cz: {
+    title: "NavLights v2 — konfigurátor & simulátor",
+    editingMem: "Editovaná paměť:",
+    resetMode: "Obnovit paměť",
+    fsGlobal: "Zapojení & vstupy",
+    ma: "Proud na kanál [mA]",
+    thrA: "KNOB A práh [µs]",
+    thrB: "KNOB B práh [µs]",
+    inhibit: "Zábrana tlačítka [ms]",
+    globalHint: "PWM 1000–2000 µs; KNOB A/B: nad prahem = ON. MODE bandy shora dolů, Landing = else.",
+    chips: "TM1814 čipů",
+    bandMax: "max bandu",
+    thOut: "výstup",
+    thFn: "funkce",
+    thFl: "zábl.",
+    thPer: "perioda",
+    thOn: "ON",
+    thBrk: "mezera",
+    thPh: "fáze",
+    swALbl: "KNOB A — Poziční",
+    swBLbl: "KNOB B — Strobe / Maják",
+    modeLbl: "Přepínač MODE (paměť)",
+    init: "inicializace",
+    simHint: "Přepnutí MODE vybere paměť a načte její tabulky k editaci. Každý řádek má přiřazení na KNOB A / KNOB B; vrstvy na čipu se sčítají (max).",
+    genH: "Generovaný config.h — přepiš NavLights_v2/config.h",
+    genM: "Generovaný model.js — přepiš model.js",
+    copy: "Kopírovat",
+    copied: "Zkopírováno!",
+    phaseTip: "0–255 (Strobe: 128 = půl periody; Fade: 255 = inverzní fáze)",
+    chipPrefix: "Čip",
+    defTag: "výchozí",
+  },
+  fr: {
+    title: "NavLights v2 — configurateur & simulateur",
+    editingMem: "Mémoire éditée :",
+    resetMode: "Réinit. mémoire",
+    fsGlobal: "Câblage & entrées",
+    ma: "Courant par canal [mA]",
+    thrA: "Seuil KNOB A [µs]",
+    thrB: "Seuil KNOB B [µs]",
+    inhibit: "Inhibition bouton [ms]",
+    globalHint: "PWM 1000–2000 µs ; KNOB A/B : au-dessus = ON. Bandes MODE de haut en bas, Landing = sinon.",
+    chips: "Puces TM1814",
+    bandMax: "max bande",
+    thOut: "sortie",
+    thFn: "fonction",
+    thFl: "éclats",
+    thPer: "période",
+    thOn: "ON",
+    thBrk: "pause",
+    thPh: "phase",
+    swALbl: "KNOB A — Position",
+    swBLbl: "KNOB B — Strobe / Balise",
+    modeLbl: "Sélecteur MODE (mémoire)",
+    init: "initialisation",
+    simHint: "Changer de MODE sélectionne la mémoire et charge ses tables pour édition. Chaque ligne réagit à KNOB A et/ou KNOB B.",
+    genH: "config.h généré — écraser NavLights_v2/config.h",
+    genM: "model.js généré — écraser model.js",
+    copy: "Copier",
+    copied: "Copié !",
+    phaseTip: "0–255 (Strobe : 128 = demi-période ; Fade : 255 = phase inversée)",
+    chipPrefix: "Puce",
+    defTag: "défaut",
+  },
+};
+
+let lang = localStorage.navLang2 || "cz";
+if (!T[lang]) lang = "en";
+
+function applyLang() {
+  const t = T[lang] || T.en;
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => { if (t[e.dataset.t]) e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-h]").forEach(e => { if (t[e.dataset.h]) e.textContent = t[e.dataset.h]; });
+  document.querySelectorAll("[data-ph]").forEach(e => { e.title = t.phaseTip; });
+  document.querySelectorAll(".chiplbl").forEach((e, i) => {
+    const ch = M.chips[i];
+    e.textContent = `${t.chips} ${ch.pin} (${ch.name})`;
+  });
+  document.querySelectorAll(".chiplegend").forEach((e, i) => {
+    const ch = M.chips[i];
+    e.textContent = `${t.chipPrefix} ${ch.id} — ${ch.name} (${ch.pin})`;
+  });
+  document.querySelectorAll(".bandlbl").forEach((e, i) => {
+    e.textContent = `${t.bandMax} ${MODE_LABELS[MODE_KEYS[i]]}`;
+  });
+  const defTick = document.querySelector('.tick[data-i="0"]');
+  if (defTick) defTick.title = `${MODE_LABELS[MODE_KEYS[0]]} (${t.defTag})`;
+}
+$("lang").value = lang;
+$("lang").onchange = e => { lang = e.target.value; localStorage.navLang2 = lang; applyLang(); };
+
+// ---------- build Wiring & Inputs UI ----------
+(function buildWiring() {
+  let chHtml = "";
+  M.chips.forEach((ch, i) => {
+    chHtml += `<label><span class="chiplbl"></span><input id="nOut${i}" type="number" value="${ch.n}" min="1"></label>`;
+  });
+  $("chipsCfg").innerHTML = chHtml;
+
+  let bHtml = "";
+  for (let i = 0; i < MODE_KEYS.length - 1; i++) {
+    const maxUs = M.inputs.SW_MODE.bands[i].max_us;
+    bHtml += `<label><span class="bandlbl"></span><input id="band${i}" type="number" value="${maxUs}" min="500" max="2500"></label>`;
+  }
+  $("bands").innerHTML = bHtml;
+})();
+
+$("ma").value = M.current_ma;
+$("thrA").value = M.inputs.SW_A.bands[0].max_us;
+$("thrB").value = M.inputs.SW_B.bands[0].max_us;
+$("inhibit").value = M.inputs.SW_MODE.alt.inhibit_ms;
+["ma","thrA","thrB","inhibit"].forEach(id => $(id).oninput = changed);
+M.chips.forEach((ch, i) => {
+  $("nOut" + i).oninput = () => { ch.n = Math.max(1, +$("nOut" + i).value || 1); changed(); };
+});
+for (let i = 0; i < MODE_KEYS.length - 1; i++) $("band" + i).oninput = changed;
+
+// ---------- build 4 Chip x 3 Layer Editor Tables ----------
+const UI_ROWS = {}; // chipId -> [rowRefs x 3]
+
+(function buildEditor() {
+  let html = "";
+  for (const chip of M.chips) {
+    html += `<fieldset>
+      <legend class="chiplegend">Chip ${chip.id} — ${chip.name} (${chip.pin})</legend>
+      <table>
+        <tr>
+          <th data-h="thOut">output</th>
+          <th class="center" title="KNOB A">A</th>
+          <th class="center" title="KNOB B">B</th>
+          <th class="center">R</th><th class="center">G</th><th class="center">B</th><th class="center">W</th>
+          <th data-h="thFn">function</th>
+          <th data-h="thFl">flashes</th>
+          <th data-h="thPer">period</th>
+          <th data-h="thOn">ON</th>
+          <th data-h="thBrk">break</th>
+          <th data-h="thPh" data-ph>phase</th>
+        </tr>`;
+    chip.layers.forEach((ldef, li) => {
+      const pfx = `r_${chip.id}_${li}`;
+      const isW = ldef.kind === "w";
+      html += `<tr>
+        <td class="outlbl">${ldef.label}</td>
+        <td class="center"><input type="checkbox" id="${pfx}_swA" title="KNOB A"></td>
+        <td class="center"><input type="checkbox" id="${pfx}_swB" title="KNOB B"></td>
+        <td><input class="cval" id="${pfx}_r" type="number" min="0" max="255" ${isW ? "disabled" : ""}></td>
+        <td><input class="cval" id="${pfx}_g" type="number" min="0" max="255" ${isW ? "disabled" : ""}></td>
+        <td><input class="cval" id="${pfx}_b" type="number" min="0" max="255" ${isW ? "disabled" : ""}></td>
+        <td><input class="cval" id="${pfx}_w" type="number" min="0" max="255" ${isW ? "" : "disabled"}></td>
+        <td><select id="${pfx}_mode">${LMODES.map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("")}</select></td>
+        <td><input class="sval" id="${pfx}_fl" type="number" min="0" max="16"></td>
+        <td><input class="pval" id="${pfx}_per" type="number" min="0" max="65535"></td>
+        <td><input class="pval" id="${pfx}_on" type="number" min="0" max="65535"></td>
+        <td><input class="pval" id="${pfx}_gap" type="number" min="0" max="65535"></td>
+        <td><input class="sval" id="${pfx}_ph" type="number" min="0" max="255" data-ph></td>
+      </tr>`;
+    });
+    html += `</table></fieldset>`;
+  }
+  $("chipBoxes").innerHTML = html;
+
+  for (const chip of M.chips) {
+    UI_ROWS[chip.id] = chip.layers.map((_, li) => {
+      const pfx = `r_${chip.id}_${li}`;
+      const row = {
+        swA: $(pfx + "_swA"), swB: $(pfx + "_swB"),
+        r: $(pfx + "_r"), g: $(pfx + "_g"), b: $(pfx + "_b"), w: $(pfx + "_w"),
+        mode: $(pfx + "_mode"),
+        fl: $(pfx + "_fl"), per: $(pfx + "_per"), on: $(pfx + "_on"), gap: $(pfx + "_gap"), ph: $(pfx + "_ph"),
+      };
+      const cur = () => M.presets[currentMode()][chip.id][li];
+      const clamp255 = v => Math.max(0, Math.min(255, +v || 0));
+      const clampU16 = v => Math.max(0, Math.min(65535, +v || 0));
+
+      row.swA.onchange = () => { cur().swA = row.swA.checked; changed(); };
+      row.swB.onchange = () => { cur().swB = row.swB.checked; changed(); };
+      ["r","g","b","w"].forEach(k => {
+        row[k].oninput = () => { cur()[k] = clamp255(row[k].value); changed(); };
+      });
+      row.mode.onchange = () => {
+        cur().mode = row.mode.value;
+        updateRowParamAvailability(row, cur().mode);
+        changed();
+      };
+      row.fl.oninput  = () => { cur().flashes   = Math.max(0, Math.min(16, +row.fl.value || 0)); changed(); };
+      row.per.oninput = () => { cur().period_ms = clampU16(row.per.value); changed(); };
+      row.on.oninput  = () => { cur().on_ms     = clampU16(row.on.value); changed(); };
+      row.gap.oninput = () => { cur().gap_ms    = clampU16(row.gap.value); changed(); };
+      row.ph.oninput  = () => { cur().phase     = clamp255(row.ph.value); changed(); };
+      return row;
+    });
+  }
+})();
+
+function updateRowParamAvailability(row, mode) {
+  const dis = {
+    off:    [1, 1, 1, 1, 1],
+    solid:  [1, 1, 1, 1, 1],
+    strobe: [0, 0, 0, 0, 0],
+    fade:   [1, 0, 1, 1, 0],
+  }[mode] || [1, 1, 1, 1, 1];
+  [row.fl, row.per, row.on, row.gap, row.ph].forEach((el, i) => { el.disabled = !!dis[i]; });
+}
+
+// ---------- Stage: 2 rocker switches + 5-position MODE knob + drone LEDs ----------
+const ui = { swA: false, swB: false, modeIdx: 0, test: -1 };
+const currentMode = () => MODE_KEYS[ui.modeIdx];
+
+function setupRocker(id, key) {
+  const el = $(id);
+  el.checked = !!ui[key];
+  el.onchange = () => { ui[key] = el.checked; };
+}
+setupRocker("rkA", "swA");
+setupRocker("rkB", "swB");
+
+// 5-position rotary selector: -130 deg .. +130 deg
+const KNOB_N = MODE_KEYS.length;
+const knobAng = i => -130 + i * (260 / (KNOB_N - 1));
+
+(function buildSelectorAndPills() {
+  let tickHtml = "";
+  let pillHtml = "";
+  MODE_KEYS.forEach((mk, i) => {
+    const a = knobAng(i) * Math.PI / 180;
+    const x = 50 + 44 * Math.sin(a);
+    const y = 54 - 44 * Math.cos(a);
+    tickHtml += `<div class="tick" data-i="${i}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${MODE_LABELS[mk]}</div>`;
+    pillHtml += `<button type="button" class="modepill" data-i="${i}">${MODE_LABELS[mk]}</button>`;
+  });
+  $("ticks").innerHTML = tickHtml;
+  $("modePills").innerHTML = pillHtml;
+
+  document.querySelectorAll(".tick").forEach(t => t.onclick = () => selectMode(+t.dataset.i));
+  document.querySelectorAll(".modepill").forEach(p => p.onclick = () => selectMode(+p.dataset.i));
+  $("knob").onclick = () => selectMode((ui.modeIdx + 1) % KNOB_N);
+  $("knob").onkeydown = e => {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); selectMode((ui.modeIdx + 1) % KNOB_N); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); selectMode((ui.modeIdx + KNOB_N - 1) % KNOB_N); }
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); selectMode((ui.modeIdx + 1) % KNOB_N); }
+  };
+})();
+
+function loadModeToEditor(modeKey) {
+  const preset = M.presets[modeKey];
+  $("activeModeName").textContent = MODE_LABELS[modeKey] + (modeKey === M.defaultMode ? ` (${(T[lang]||T.en).defTag})` : "");
+  for (const chip of M.chips) {
+    chip.layers.forEach((ldef, li) => {
+      const layer = preset[chip.id][li];
+      const row = UI_ROWS[chip.id][li];
+      row.swA.checked = !!layer.swA;
+      row.swB.checked = !!layer.swB;
+      row.r.value = layer.r;
+      row.g.value = layer.g;
+      row.b.value = layer.b;
+      row.w.value = layer.w;
+      row.mode.value = layer.mode;
+      row.fl.value = layer.flashes;
+      row.per.value = layer.period_ms;
+      row.on.value = layer.on_ms;
+      row.gap.value = layer.gap_ms;
+      row.ph.value = layer.phase;
+      updateRowParamAvailability(row, layer.mode);
+    });
+  }
+}
+
+function selectMode(i) {
+  ui.modeIdx = i;
+  $("knob").style.transform = `rotate(${knobAng(i)}deg)`;
+  document.querySelectorAll(".tick").forEach((t, j) => t.classList.toggle("on", j === i));
+  document.querySelectorAll(".modepill").forEach((p, j) => p.classList.toggle("active", j === i));
+  loadModeToEditor(currentMode());
+}
+
+$("btnResetMode").onclick = () => {
+  const mk = currentMode();
+  M.presets[mk] = JSON.parse(JSON.stringify(MODEL0.presets[mk]));
+  loadModeToEditor(mk);
+  changed();
+};
+
+// Drone LED pods: Posi - L | Tail & Down beacons | Posi - R
+(function buildDrone() {
+  $("drone").innerHTML = `
+    <div class="pod"><div id="ledA" class="led"></div><div class="lbl">Posi - L (D5)</div></div>
+    <div class="pods-center">
+      <div class="pod"><div id="ledC" class="led"></div><div class="lbl">Tail - beacon (D9)</div></div>
+      <div class="pod"><div id="ledD" class="led"></div><div class="lbl">Down - beacon (D6)</div></div>
+    </div>
+    <div class="pod"><div id="ledB" class="led"></div><div class="lbl">Posi - R (D4)</div></div>
+  `;
+})();
+
+// Self-test (matches firmware)
+$("swT").onclick = () => { ui.test = performance.now(); $("swT").classList.add("on"); };
+const TESTC = [{r:0,g:0,b:255,w:0},{r:0,g:255,b:0,w:0},{r:255,g:0,b:0,w:0}];
+const CHIP_IDS = M.chips.map(c => c.id);
+function testFrame(now) {
+  const t = now - ui.test;
+  const SWEEP = CHIP_IDS.length * 250;
+  if (t < SWEEP) {
+    const n = Math.floor(t / 250);
+    CHIP_IDS.forEach((id, i) => paint("led" + id, i <= n ? {r:0,g:0,b:255,w:0} : {r:0,g:0,b:0,w:0}));
+    return;
+  }
+  const tt2 = t - SWEEP;
+  const colorPhase = Math.floor(tt2 / 300);
+  if (colorPhase < 9) {
+    const on = (tt2 % 300) < 150;
+    const c = on ? TESTC[Math.floor(colorPhase / 3)] : {r:0,g:0,b:0,w:0};
+    CHIP_IDS.forEach(id => paint("led" + id, c));
+  } else if (tt2 < 9 * 300 + 1500) {
+    const tt = (tt2 - 2700) % 800, s = Math.floor(tt / 200);
+    const x = (s < 3 && (tt % 200) < 60) ? {r:255,g:255,b:255,w:255} : {r:0,g:0,b:0,w:0};
+    CHIP_IDS.forEach(id => paint("led" + id, x));
+  } else {
+    ui.test = -1;
+    $("swT").classList.remove("on");
+  }
+}
+
+function paint(id, c) {
+  const el = $(id);
+  if (c.w) {
+    const top = (c.r || c.g || c.b) ? `rgb(${c.r},${c.g},${c.b})` : "#1e2126";
+    const bot = `rgb(${c.w},${c.w},${c.w})`;
+    el.style.background = `linear-gradient(to bottom, ${top} 50%, ${bot} 50%)`;
+  } else {
+    const any = (c.r || c.g || c.b);
+    el.style.background = any ? `rgb(${c.r},${c.g},${c.b})` : "#1e2126";
+  }
+  const any = (c.r || c.g || c.b || c.w);
+  el.style.boxShadow = any
+    ? `0 0 22px 6px rgba(${Math.min(255,c.r+c.w)},${Math.min(255,c.g+c.w)},${Math.min(255,c.b+c.w)},.8)`
+    : "";
+}
+
+function frame() {
+  const now = performance.now();
+  if (ui.test >= 0) { testFrame(now); requestAnimationFrame(frame); return; }
+  const res = ENGINE.resolveAll({ swA: ui.swA, swB: ui.swB, mode: currentMode() }, now, M);
+  for (const id of CHIP_IDS) paint("led" + id, res[id]);
+  requestAnimationFrame(frame);
+}
+
+// ---------- Generators ----------
+const gv = id => { const el = $(id); return el ? (+el.value || 0) : 0; };
+
+function syncInputs() {
+  M.current_ma = Math.max(6.5, Math.min(38, +$("ma").value || 38));
+  M.inputs.SW_A.bands = [{ max_us: gv("thrA"), state: false }, { state: true }];
+  M.inputs.SW_B.bands = [{ max_us: gv("thrB"), state: false }, { state: true }];
+  const bands = [];
+  for (let i = 0; i < MODE_KEYS.length - 1; i++) {
+    bands.push({ max_us: gv("band" + i), state: MODE_KEYS[i] });
+  }
+  bands.push({ state: MODE_KEYS[MODE_KEYS.length - 1] });
+  M.inputs.SW_MODE.bands = bands;
+  M.inputs.SW_MODE.alt.inhibit_ms = gv("inhibit");
+}
+
+function genConfig() {
+  syncInputs();
+  const ma = M.current_ma.toFixed(1);
+  const edges = MODE_KEYS.slice(0, -1).map((_, i) => gv("band" + i));
+  const bandMax = [...edges, "0xFFFF"];
+  const modeEnum = { off: "LM_OFF", solid: "LM_SOLID", strobe: "LM_STROBE", fade: "LM_FADE" };
+
+  let s = `/*
+ * config.h - GENERATED from model.js via configurator_v2.html. Do not edit by hand.
+ *
+ * Tables mirror model.js: 5 MODE presets x 4 chips x 3 layers (Main, White, RGBW).
+ * Wiring (pins, chips per output) lives here.
+ */
+#pragma once
+
+// CONFIG_BEGIN
+#define CURRENT_MA        ${ma}f   // constant current per channel (max 38)
+
+// physical outputs: TM1814 chains
+`;
+  M.chips.forEach((ch, i) => {
+    s += `#define N_OUT${i}  ${ch.n}               // chips on ${ch.name} (${ch.pin})\n`;
+  });
+  s += `
+// inputs (wiring)
+#define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)
+#define PIN_SW_B      10        // D10 = PB6/PCINT6 (KNOB B - Strobe/Beacon)
+#define PIN_SW_MODE   11        // D11 = PB7/PCINT7 (Selector MODE)
+#define PIN_MODE_BTN  16        // D16 = PB2, MODE cycle button to GND
+#define BTN_INHIBIT_MS ${gv("inhibit")}      // button works only without fresh MODE frames
+// CONFIG_END
+
+#define NUM_CHIPS   ${M.chips.length}
+#define NUM_LAYERS  3
+
+enum : uint8_t { ${MODE_KEYS.map(k => "PR_" + k).join(", ")}, NUM_PRESETS };
+#define DEFAULT_PRESET PR_${M.defaultMode}
+
+// ---- presets (from MODEL.presets, stored in PROGMEM) ----
+// LayerCfg: {switches, mode, r, g, b, w, flashes, period, on, gap, phase}
+static const LayerCfg PRESETS[NUM_PRESETS][NUM_CHIPS][NUM_LAYERS] PROGMEM = {
+`;
+  for (const mk of MODE_KEYS) {
+    s += `    // ${mk}${mk === M.defaultMode ? " (default)" : ""}\n    {\n`;
+    for (const ch of M.chips) {
+      s += `        { // Chip ${ch.id}: ${ch.name}\n`;
+      for (const l of M.presets[mk][ch.id]) {
+        const sw = [l.swA ? "SW_A_BIT" : "", l.swB ? "SW_B_BIT" : ""].filter(Boolean).join("|") || "0";
+        const lm = modeEnum[l.mode] || "LM_OFF";
+        const per = (l.mode === "strobe" || l.mode === "fade") ? (l.period_ms || 0) : 0;
+        const fl  = l.mode === "strobe" ? (l.flashes || 0) : 0;
+        const on  = l.mode === "strobe" ? (l.on_ms || 0) : 0;
+        const gap = l.mode === "strobe" ? (l.gap_ms || 0) : 0;
+        const ph  = (l.mode === "strobe" || l.mode === "fade") ? (l.phase || 0) : 0;
+        s += `            {${sw.padEnd(17)}, ${lm.padEnd(9)}, `
+          + `${String(l.r).padStart(3)}, ${String(l.g).padStart(3)}, ${String(l.b).padStart(3)}, ${String(l.w).padStart(3)}, `
+          + `${String(fl).padStart(2)}, ${String(per).padStart(5)}, ${String(on).padStart(3)}, ${String(gap).padStart(3)}, ${String(ph).padStart(3)}},\n`;
+      }
+      s += `        },\n`;
+    }
+    s += `    },\n`;
+  }
+  s += `};
+
+// ---- input band decoding ----
+#define THR_A_US  ${gv("thrA")}
+#define THR_B_US  ${gv("thrB")}
+
+// MODE bands (top-down first match): ${MODE_KEYS.map((k, i) => i < MODE_KEYS.length - 1 ? `<${edges[i]} ${k}` : `else ${k}`).join(", ")}
+static const uint16_t MODE_BAND_MAX[NUM_PRESETS] = {${bandMax.join(", ")}};
+
+static inline uint8_t modeBand(uint16_t us)
+{
+    for (uint8_t i = 0; i < NUM_PRESETS; i++)
+        if (us < MODE_BAND_MAX[i]) return i;
+    return NUM_PRESETS - 1;
+}
+`;
+  $("outH").value = s;
+}
+
+function genModel() {
+  syncInputs();
+  const header = `/*
+ * model.js - single source of truth for the aircraft lighting model.
+ * Pure data: hardware chips/outputs, 5 MODE memories (each 4 chips x 3 layers),
+ * per-layer switch bindings (KNOB A = Position, KNOB B = Strobe/Beacon), inputs.
+ * Consumed by: configurator_v2.html (UI+sim), gen of NavLights_v2/config.h.
+ */
+`;
+  const body = `const MODEL = ${JSON.stringify(M, null, 2)};
+
+if (typeof module !== "undefined" && module.exports) module.exports = MODEL;
+if (typeof window !== "undefined") window.MODEL = MODEL;
+`;
+  $("outM").value = header + body;
+}
+
+function changed() { genConfig(); genModel(); }
+
+function wireCopy(btnId, taId) {
+  $(btnId).onclick = async () => {
+    const t = T[lang] || T.en;
+    try { await navigator.clipboard.writeText($(taId).value); } catch { $(taId).select(); document.execCommand("copy"); }
+    $(btnId).textContent = t.copied;
+    setTimeout(() => { $(btnId).textContent = (T[lang] || T.en).copy; }, 1200);
+  };
+}
+wireCopy("copyH", "outH");
+wireCopy("copyM", "outM");
+
+applyLang();
+selectMode(Math.max(0, MODE_KEYS.indexOf(M.defaultMode)));
+changed();
+frame();
+</script>
+</body>
+</html>

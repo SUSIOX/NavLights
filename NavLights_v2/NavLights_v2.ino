@@ -1,0 +1,156 @@
+/*
+ * NavLights_v2.ino - declarative nav lights, Pro Micro (ATmega32U4) + TM1814
+ *
+ * Data-driven model (see ../model.js):
+ *   - 2 ON/OFF switches: KNOB A (Position lights) & KNOB B (Strobe/Beacon)
+ *   - 1 Selector MODE: 5 selectable memories (AIRMOBIS default, BOEING,
+ *     AIRBUS, FIGHTER, LANDING), each configuring 4 chips x 3 layers
+ *     (Main RGB, White W, Virtual White RGBW).
+ *
+ * Inputs (wiring in config.h):
+ *   SW_A     -> D8  (PB4/PCINT4)  servo PWM, >THR_A_US = ON
+ *   SW_B     -> D10 (PB6/PCINT6)  servo PWM, >THR_B_US = ON
+ *   SW_MODE  -> D11 (PB7/PCINT7)  servo PWM bands -> preset 0..4
+ *   MODE btn -> D16 (PB2)         button to GND cycles presets when no PWM
+ *
+ * TM1814 chips have no latch -> refresh() is sent continuously.
+ */
+
+#include "engine.h"
+#include "outputs.h"
+#include "config.h"
+
+// self-test white strobe cadence
+#define SELFTEST_FLASHES    3
+#define SELFTEST_PERIOD_MS  800
+
+Tm1814Out<5,  N_OUT0> out0;   // D5 - Posi - L
+Tm1814Out<4,  N_OUT1> out1;   // D4 - Posi - R
+Tm1814Out<9,  N_OUT2> out2;   // D9 - Tail - beacon
+Tm1814Out<6,  N_OUT3> out3;   // D6 - Down - beacon
+
+Output* outputs[NUM_CHIPS];
+
+// ---- PWM capture (pin-change interrupts) ----
+volatile uint16_t usA = 0, usB = 0, usMODE = 0;
+volatile uint32_t tA = 0, tB = 0, tMODE = 0;      // rise timestamps
+volatile uint32_t fMODE = 0;                      // last MODE frame ms
+
+static inline void capture(uint8_t pinBit, volatile uint32_t& start,
+                           volatile uint16_t& us, volatile uint32_t* frame)
+{
+    if (PINB & pinBit) start = micros();
+    else {
+        uint32_t w = micros() - start;
+        if (w >= 500 && w <= 2500) {
+            us = (uint16_t)w;
+            if (frame) *frame = millis();
+        }
+    }
+}
+
+ISR(PCINT0_vect)
+{
+    capture(_BV(PB4), tA,    usA,    nullptr);   // D8  = KNOB A
+    capture(_BV(PB6), tB,    usB,    nullptr);   // D10 = KNOB B
+    capture(_BV(PB7), tMODE, usMODE, &fMODE);    // D11 = Selector MODE
+}
+
+// ---- MODE selection: PWM when fresh, else button cycling (default AIRMOBIS) ----
+static uint8_t btnPreset = DEFAULT_PRESET;
+
+static uint8_t activePreset()
+{
+    uint32_t now = millis();
+    if (fMODE && (now - fMODE < BTN_INHIBIT_MS))
+        return modeBand(usMODE);
+
+    static uint8_t prev = 1;
+    static unsigned long t = 0;
+    uint8_t b = digitalRead(PIN_MODE_BTN);           // pull-up: pressed = LOW
+    if (!b && prev && now - t > 50) {                // debounced press
+        btnPreset = (btnPreset + 1) % NUM_PRESETS;
+        t = now;
+    }
+    prev = b;
+    return btnPreset;
+}
+
+static void refreshAll()
+{
+    for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->refresh();
+}
+
+static void selfTestColor(uint8_t r, uint8_t g, uint8_t b);
+static void selfTest();
+
+void setup()
+{
+    outputs[0] = &out0;
+    outputs[1] = &out1;
+    outputs[2] = &out2;
+    outputs[3] = &out3;
+
+    pinMode(PIN_SW_A, INPUT);
+    pinMode(PIN_SW_B, INPUT);
+    pinMode(PIN_SW_MODE, INPUT);
+    pinMode(PIN_MODE_BTN, INPUT_PULLUP);
+    PCICR  |= _BV(PCIE0);
+    PCMSK0 |= _BV(PCINT4) | _BV(PCINT6) | _BV(PCINT7);
+    sei();
+
+    for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->begin(CURRENT_MA);
+
+    selfTest();
+}
+
+void loop()
+{
+    uint8_t swMask = 0;
+    if (usA > THR_A_US) swMask |= SW_A_BIT;
+    if (usB > THR_B_US) swMask |= SW_B_BIT;
+    uint8_t preset = activePreset();
+
+    uint32_t t = millis();
+    uint8_t v[4];
+    for (uint8_t c = 0; c < NUM_CHIPS; c++) {
+        resolve_chip(PRESETS[preset][c], swMask, t, v);
+        outputs[c]->fill(v[0], v[1], v[2], v[3]);
+    }
+
+    refreshAll();
+}
+
+// self-test: progressive light-up, 3x blue, 3x green, 3x red, white strobe 1.5 s
+static void selfTest()
+{
+    for (uint8_t i = 0; i < NUM_CHIPS; i++) {
+        outputs[i]->fill(0, 0, 255, 0);
+        for (unsigned long e = millis()+250; millis()<e;) refreshAll();
+    }
+    for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->clear();
+
+    selfTestColor(0, 0, 255);
+    selfTestColor(0, 255, 0);
+    selfTestColor(255, 0, 0);
+    unsigned long end = millis() + 1500;
+    while (millis() < end) {
+        uint8_t on = timedSlot(millis(), SELFTEST_FLASHES, SELFTEST_PERIOD_MS, 60, 140);
+        for (uint8_t i = 0; i < NUM_CHIPS; i++)
+            outputs[i]->fill(on*255, on*255, on*255, on*255);
+        refreshAll();
+    }
+    for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->clear();
+}
+
+static void selfTestColor(uint8_t r, uint8_t g, uint8_t b)
+{
+    for (uint8_t i = 0; i < 3; i++) {
+        for (uint8_t k = 0; k < NUM_CHIPS; k++) outputs[k]->fill(r, g, b, 0);
+        unsigned long end = millis() + 150;
+        while (millis() < end) refreshAll();
+        for (uint8_t k = 0; k < NUM_CHIPS; k++) outputs[k]->clear();
+        end = millis() + 150;
+        while (millis() < end) refreshAll();
+    }
+}
