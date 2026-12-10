@@ -19,9 +19,10 @@ export function webSerialSupported() {
 // Step 1: 1200-baud touch -> board reboots into Caterina bootloader.
 // Requires a user gesture (port picker). Returns true if a port was picked.
 export async function resetToBootloader() {
-  const t = new WebSerialTransport();
+  // v1.x API: static requestPort() opens the picker and returns a transport
+  let t;
   try {
-    await t.requestPort();
+    t = await WebSerialTransport.requestPort();
     await t.open(1200);
     await t.write(new Uint8Array([0x00]));
     await t.close();
@@ -36,9 +37,8 @@ export async function resetToBootloader() {
 // Step 2: open bootloader port and flash + verify the hex.
 // onProgress(label, pct) is called during upload/verify.
 export async function flashHex(hex, onProgress = () => {}) {
-  const t = new WebSerialTransport();
+  const t = await WebSerialTransport.requestPort();
   try {
-    await t.requestPort();
     await t.open(BOARD.baudRate);
     const avr = new AVR109(t, BOARD, { retry: { syncAttempts: 5 } });
     await avr.bootload(hex, onProgress);
