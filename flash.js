@@ -58,7 +58,10 @@ export async function flashHex(hex, onProgress = () => {}, transport) {
   const t = transport ?? await WebSerialTransport.requestPort();
   try {
     await t.open(BOARD.baudRate);
-    const avr = new AVR109(t, BOARD, { retry: { syncAttempts: 5 } });
+    // longer timeout + explicit sync probe: fails fast with a clear error
+    // when the app port (running firmware) was picked instead of bootloader
+    const avr = new AVR109(t, { ...BOARD, timeout: 20000 }, { retry: { syncAttempts: 5 } });
+    await avr.sync(3);
     await avr.bootload(hex, onProgress);
   } finally {
     try { await t.close(); } catch { /* ignore */ }
@@ -68,8 +71,9 @@ export async function flashHex(hex, onProgress = () => {}, transport) {
 // Human-readable troubleshooting hint for a flash error.
 export function flashErrorHint(err) {
   if (err instanceof STK500SyncError) {
-    return 'Sync selhal — zkus: double-tap RST→GND na desce a pak znovu Flash, ' +
-           'pripadne nejdriv Reset do bootloaderu.';
+    return 'Sync selhal — pravděpodobně jsi vybral APP port (normální firmware) ' +
+           'místo BOOTLOADER portu. Po resetu je to JINÉ USB zařízení: ' +
+           'zkus znovu krok 1 (Reset) a pak vyber ten nový port.';
   }
   if (err instanceof STK500SignatureMismatchError) {
     return 'Nesedi signature cipku — mozna jsi vybral app port misto bootloader portu.';
