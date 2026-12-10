@@ -478,11 +478,11 @@ const T = {
       ma: "Constant-current driver setting per R/G/B/W channel (6.5–38.0 mA), sent in the TM1814 8-byte prefix.",
       thrA: "Servo PWM pulse width threshold on D8: pulse above this value turns KNOB A (Position) ON.",
       thrB: "Servo PWM pulse width threshold on D10: pulse above this value turns KNOB B (Strobe/Beacon) ON.",
-      bandMax: "Upper PWM boundary [µs] on D14 (Selector MODE). Bands are checked top-down; the first match wins, Landing catches everything above the last threshold.",
-      inhibit: "Time [ms] without fresh D14 MODE PWM frames before the physical D16 button is allowed to cycle modes.",
+      bandMax: "Upper PWM boundary [µs] on D15 (Selector MODE). Bands are checked top-down; the first match wins, Landing catches everything above the last threshold.",
+      inhibit: "Time [ms] without fresh D15 MODE PWM frames before the physical D16 button is allowed to cycle modes.",
       swA: "Simulates KNOB A (Position lights, D8). Flip ON to test rows assigned to A.",
       swB: "Simulates KNOB B (Strobe / Beacon lights, D10). Flip ON to test rows assigned to B.",
-      swMode: "Simulates Selector MODE (D14 PWM / D16 button). Click knob or labels to switch memory and load its preset tables.",
+      swMode: "Simulates Selector MODE (D15 PWM / D16 button). Click knob or labels to switch memory and load its preset tables.",
       initBtn: "Runs the firmware startup self-test animation: blue channel sweep, 3× blue/green/red blinks, and 1.5 s white strobe.",
       genH: "C configuration header for Pro Micro — paste into NavLights_v2/config.h and upload via Arduino.",
       genM: "JS default model — only needed if you want to overwrite model.js so your edited presets become the new defaults on reload.",
@@ -540,11 +540,11 @@ const T = {
       ma: "Konstantní proud driveru TM1814 na každý kanál R/G/B/W (6,5–38,0 mA), posílaný v 8B prefixu.",
       thrA: "Práh PWM šířky pulzu na D8: hodnota nad tímto prahem zapne KNOB A (poziční světla).",
       thrB: "Práh PWM šířky pulzu na D10: hodnota nad tímto prahem zapne KNOB B (stroboskopy/majáky).",
-      bandMax: "Horní hranice PWM pásma [µs] na D14 (Selector MODE). Pásma se vyhodnocují shora dolů, vyhrává první shoda; Landing je vše nad posledním prahem.",
-      inhibit: "Prodleva [ms] bez platného PWM rámce na D14, po které začne fungovat fyzické tlačítko MODE na D16.",
+      bandMax: "Horní hranice PWM pásma [µs] na D15 (Selector MODE). Pásma se vyhodnocují shora dolů, vyhrává první shoda; Landing je vše nad posledním prahem.",
+      inhibit: "Prodleva [ms] bez platného PWM rámce na D15, po které začne fungovat fyzické tlačítko MODE na D16.",
       swA: "Simuluje přepínač KNOB A (Poziční světla, D8). Zapnutím aktivuješ řádky přiřazené pod A.",
       swB: "Simuluje přepínač KNOB B (Stroboskopy / Majáky, D10). Zapnutím aktivuješ řádky přiřazené pod B.",
-      swMode: "Simuluje přepínač MODE (PWM na D14 nebo tlačítko D16). Kliknutím přepneš paměť a načteš její tabulky k editaci.",
+      swMode: "Simuluje přepínač MODE (PWM na D15 nebo tlačítko D16). Kliknutím přepneš paměť a načteš její tabulky k editaci.",
       initBtn: "Spustí simulaci startovacího self-testu firmware: postupný modrý test, 3× modrá/zelená/červená a 1,5 s bílý strobe.",
       genH: "Konfigurační hlavička pro Arduino (Pro Micro) — vlož do NavLights_v2/config.h a nahraj do desky.",
       genM: "Výchozí JS model pro tento konfigurátor — přepiš model.js jen pokud chceš své úpravy uložit jako nový výchozí stav. Arduino jej nepotřebuje.",
@@ -602,11 +602,11 @@ const T = {
       ma: "Courant constant par canal R/G/B/W (6,5–38,0 mA), envoyé dans le préfixe TM1814.",
       thrA: "Seuil d'impulsion PWM sur D8 : au-dessus, KNOB A passe à ON.",
       thrB: "Seuil d'impulsion PWM sur D10 : au-dessus, KNOB B passe à ON.",
-      bandMax: "Borne supérieure de bande PWM [µs] sur D14 (MODE). Évaluée de haut en bas ; Landing couvre le reste.",
-      inhibit: "Délai [ms] sans trame PWM D14 avant d'activer le bouton physique MODE sur D16.",
+      bandMax: "Borne supérieure de bande PWM [µs] sur D15 (MODE). Évaluée de haut en bas ; Landing couvre le reste.",
+      inhibit: "Délai [ms] sans trame PWM D15 avant d'activer le bouton physique MODE sur D16.",
       swA: "Simule l'interrupteur KNOB A (Position, D8).",
       swB: "Simule l'interrupteur KNOB B (Strobe / Balise, D10).",
-      swMode: "Simule le sélecteur MODE (PWM D14 / bouton D16) et charge la mémoire correspondante.",
+      swMode: "Simule le sélecteur MODE (PWM D15 / bouton D16) et charge la mémoire correspondante.",
       initBtn: "Simule la séquence d'auto-test au démarrage du firmware.",
       genH: "En-tête C pour Arduino Pro Micro — à coller dans NavLights_v2/config.h.",
       genM: "Modèle JS par défaut du configurateur — inutile pour l'Arduino, sert uniquement à sauvegarder vos réglages par défaut.",
@@ -1001,7 +1001,7 @@ function genConfig() {
 // inputs (wiring)
 #define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)
 #define PIN_SW_B      10        // D10 = PB6/PCINT6 (KNOB B - Strobe/Beacon)
-#define PIN_SW_MODE   14        // D14 = PB3/PCINT3 (Selector MODE, MISO pin)
+#define PIN_SW_MODE   15        // D15 = PB1/PCINT1 (Selector MODE, SCK pin)
 #define PIN_MODE_BTN  16        // D16 = PB2, MODE cycle button to GND
 #define BTN_INHIBIT_MS ${gv("inhibit")}      // button works only without fresh MODE frames
 // CONFIG_END

@@ -10,8 +10,8 @@
  * Inputs (wiring in config.h):
  *   SW_A     -> D8  (PB4/PCINT4)  servo PWM, >THR_A_US = ON
  *   SW_B     -> D10 (PB6/PCINT6)  servo PWM, >THR_B_US = ON
- *   SW_MODE  -> D14 (PB3/PCINT3)  servo PWM bands -> preset 0..4
- *              (Pro Micro has no D11-D13 pins; D14 = MISO is free)
+ *   SW_MODE  -> D15 (PB1/PCINT1)  servo PWM bands -> preset 0..4
+ *              (Pro Micro has no D11-D13 pins; D15 = SCK is free)
  *   MODE btn -> D16 (PB2)         button to GND:
  *                                   HOLD        -> test mode: servos ignored,
  *                                                  both switches forced ON
@@ -60,7 +60,7 @@ ISR(PCINT0_vect)
 {
     capture(_BV(PB4), tA,    usA,    nullptr);   // D8  = KNOB A
     capture(_BV(PB6), tB,    usB,    nullptr);   // D10 = KNOB B
-    capture(_BV(PB3), tMODE, usMODE, &fMODE);    // D14 = Selector MODE
+    capture(_BV(PB1), tMODE, usMODE, &fMODE);    // D15 = Selector MODE
 }
 
 // ---- MODE button (D16, to GND) ----
@@ -141,7 +141,7 @@ void setup()
     pinMode(PIN_SW_MODE, INPUT);
     pinMode(PIN_MODE_BTN, INPUT_PULLUP);
     PCICR  |= _BV(PCIE0);
-    PCMSK0 |= _BV(PCINT4) | _BV(PCINT6) | _BV(PCINT3);
+    PCMSK0 |= _BV(PCINT4) | _BV(PCINT6) | _BV(PCINT1);
     sei();
 
     for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->begin(CURRENT_MA);

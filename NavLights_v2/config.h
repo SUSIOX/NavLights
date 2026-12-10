@@ -18,7 +18,7 @@
 // inputs (wiring)
 #define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)
 #define PIN_SW_B      10        // D10 = PB6/PCINT6 (KNOB B - Strobe/Beacon)
-#define PIN_SW_MODE   14        // D14 = PB3/PCINT3 (Selector MODE, MISO pin)
+#define PIN_SW_MODE   15        // D15 = PB1/PCINT1 (Selector MODE, SCK pin)
 #define PIN_MODE_BTN  16        // D16 = PB2, MODE cycle button to GND
 #define BTN_INHIBIT_MS 500      // button works only without fresh MODE frames
 // CONFIG_END
