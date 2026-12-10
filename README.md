@@ -26,7 +26,7 @@ Model je datový — režimy a barvy se nastavují v konfigurátoru, firmware je
 |---|---|
 | D8 | KNOB A — position lights (servo PWM) |
 | D10 | KNOB B — strobe/beacon (servo PWM) |
-| D11 | Selector MODE — PWM: <1200 AIRMOBIS, <1400 BOEING, <1600 AIRBUS, <1800 FIGHTER, jinak LANDING |
+| D14 | Selector MODE — PWM: <1200 AIRMOBIS, <1400 BOEING, <1600 AIRBUS, <1800 FIGHTER, jinak LANDING (pin D11–D13 na Pro Micro neexistují, D14 = MISO) |
 | D16 | MODE tlačítko na GND — **hold >600 ms**: test režim (serva ignorována, obě pozice ON, jednou self-test); **dvojklik do 1 s**: další preset |
 
 Po startu i při hold-testu proběhne self-test (postupné rozsvěcování + RGB + bílý strobe).
