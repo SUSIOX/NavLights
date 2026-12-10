@@ -1,0 +1,59 @@
+name: firmware
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'NavLights_v2/**'
+      - 'flasher/**'
+      - '.github/workflows/firmware.yml'
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v1
+
+      - name: Install AVR core and TM1814 library
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          mkdir -p "$HOME/Arduino/libraries"
+          git clone --depth 1 https://github.com/SUSIOX/TM1814.git "$HOME/Arduino/libraries/TM1814"
+
+      - name: Compile NavLights_v2
+        run: |
+          arduino-cli compile --fqbn arduino:avr:leonardo --export-binaries NavLights_v2
+
+      - name: Stage Pages site
+        run: |
+          mkdir -p _site
+          cp flasher/index.html flasher/app.js _site/
+          cp NavLights_v2/build/arduino.avr.leonardo/NavLights_v2.ino.hex _site/firmware.hex
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

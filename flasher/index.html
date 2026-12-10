@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NavLights v2 — online flasher</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background:#14161a; color:#ddd;
+         margin:0; padding:24px; display:flex; justify-content:center; }
+  main { width:min(560px, 100%); }
+  h1 { font-size:1.15rem; margin:0 0 4px; }
+  .sub { color:#889; font-size:.82rem; margin-bottom:16px; }
+  .card { background:#1c1f26; border:1px solid #333; border-radius:10px;
+          padding:14px 16px; margin-bottom:12px; }
+  button { background:#2b4768; color:#ffd75e; border:1px solid #5b8ec9;
+           border-radius:6px; padding:8px 14px; cursor:pointer; font-size:.9rem; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.secondary { background:#222; color:#ddd; border-color:#444; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  progress { width:100%; height:10px; }
+  #log { font-family:ui-monospace,monospace; font-size:.78rem; color:#9ab;
+         white-space:pre-wrap; min-height:1.2em; margin-top:8px; }
+  .hint { font-size:.78rem; color:#a80; margin-top:6px; }
+  .ok { color:#6c6; } .err { color:#c66; }
+  details { font-size:.8rem; color:#99a; margin-top:4px; }
+  summary { cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>NavLights v2 — online flasher</h1>
+  <div class="sub">Pro Micro (ATmega32U4, Caterina bootloader) · funguje v Chrome / Edge</div>
+
+  <div class="card">
+    <div class="row">
+      <button id="btnReset">1. Reset do bootloaderu</button>
+      <button id="btnFlash" disabled>2. Connect &amp; Flash</button>
+    </div>
+    <progress id="prog" max="100" value="0"></progress>
+    <div id="log"></div>
+    <div class="hint" id="hint"></div>
+    <details>
+      <summary>Návod</summary>
+      <ol>
+        <li>Zapoj Pro Micro USB datovým kabelem.</li>
+        <li>Klikni <b>1. Reset do bootloaderu</b> a ve výběru portu vyber připojené zařízení
+            (u originálního Pro Micro obvykle „Arduino Leonardo" / 2341).</li>
+        <li>Deska se resetne a objeví se jako <b>nový port</b> (bootloader).</li>
+        <li>Klikni <b>2. Connect &amp; Flash</b> a vyber <b>ten nový port</b>.</li>
+        <li>Alternativa: double-tap RST→GND na desce a pak rovnou krok 2.</li>
+      </ol>
+      <p>Firefox a Safari Web Serial nepodporují. Flashuje se firmware
+         <code>NavLights_v2</code> (hex se stahuje ze stejného serveru).</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span style="font-size:.85rem;color:#aab">Vlastní .hex soubor:</span>
+      <input type="file" id="hexFile" accept=".hex">
+    </div>
+    <div class="hint">Volitelné — přepíše firmware.hex ze serveru. Hodí se pro testování
+      vlastního buildu.</div>
+  </div>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

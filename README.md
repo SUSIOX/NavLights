@@ -31,6 +31,13 @@ Model je datový — režimy a barvy se nastavují v konfigurátoru, firmware je
 
 Po startu i při hold-testu proběhne self-test (postupné rozsvěcování + RGB + bílý strobe).
 
+## Online flasher
+
+Na GitHub Pages běží webový flasher (Chrome/Edge, Web Serial):
+`https://susiox.github.io/NavLights/` — nahraje `firmware.hex`, který
+GitHub Actions poskládá při každém pushi do `master`. Detailní návod
+je na stránce samotné.
+
 ## Programování
 
 ```bash
