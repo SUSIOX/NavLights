@@ -53,14 +53,14 @@ static const OutCfg PROG_A[4] = {               // A: position lights
 static const OutCfg PROG_B[4] = {               // B: anticollision double-flash 60/min, beacons alternate (inv)
     {OM_TRANSPARENT, 0, 0,    0,0,    0,  0,0,0,0},
     {OM_TRANSPARENT, 0, 0,    0,0,    0,  0,0,0,0},
-    {OM_STROBE, 2, 1000, 40,100, 0,  0,0,0,255},
-    {OM_STROBE, 2, 1000, 40,100, 1,  0,0,0,255},
+    {OM_STROBE, 2, 1200, 40,100, 0,  255,0,0,255},
+    {OM_STROBE, 1, 1500, 40,100, 0,  255,255,255,255},
 };
-static const OutCfg PROG_C[4] = {               // C: position + white strobe
-    {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
-    {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
-    {OM_STROBE, 3, 800, 60,140, 1,  255,255,255,255},
-    {OM_STROBE, 3, 800, 60,140, 0,  255,255,255,255},
+static const OutCfg PROG_C[4] = {               // C: flight - white strobes + red beacon
+    {OM_STROBE, 1, 1500, 40,100, 0,  255,255,255,255},
+    {OM_STROBE, 1, 1500, 40,100, 0,  255,255,255,255},
+    {OM_STROBE, 2, 1200, 40,100, 0,  255,0,0,255},
+    {OM_STROBE, 1, 1500, 40,100, 0,  255,255,255,255},
 };
 static const OutCfg PROG_D[4] = {               // D: landing breathe + white
     {OM_BREATHE, 0, 3000, 0,0,  0,  255,0,0,0},

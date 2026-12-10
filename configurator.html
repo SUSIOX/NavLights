@@ -181,8 +181,8 @@ const O=(m,f,p,on,gp,iv,c)=>({m,f,p,on,gp,iv,c});
 const PRESETS = {
   BOEING: {
     A: [O(1,0,0,0,0,0,0b1000), O(1,0,0,0,0,0,0b0100), O(4,0,0,0,0,0,0),        O(4,0,0,0,0,0,0)],
-    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,2,1200,40,100,0,0b1000), O(2,1,1500,40,100,0,0b0001)],
-    C: [O(2,1,1500,40,100,0,0b1111), O(2,1,1500,40,100,0,0b1111), O(2,2,1200,40,100,0,0b1000), O(2,1,1500,40,100,0,0b1111)],
+    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,2,1200,40,100,0,0b1001), O(2,1,1500,40,100,0,0b1111)],
+    C: [O(2,1,1500,40,100,0,0b1111), O(2,1,1500,40,100,0,0b1111), O(2,2,1200,40,100,0,0b1001), O(2,1,1500,40,100,0,0b1111)],
     D: [O(3,0,3000,0,0,0,0b1000), O(3,0,3000,0,0,1,0b0100), O(1,0,0,0,0,0,0b1111), O(1,0,0,0,0,0,0b1111)],
   },
   AIRBUS: {
@@ -193,8 +193,8 @@ const PRESETS = {
   },
   FIGHTER: {
     A: [O(1,0,0,0,0,0,0b1000), O(1,0,0,0,0,0,0b0100), O(4,0,0,0,0,0,0),        O(4,0,0,0,0,0,0)],
-    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,4,800,30,60,0,0b0001),   O(2,4,800,30,60,1,0b0001)],
-    C: [O(2,4,800,30,60,0,0b1111), O(2,4,800,30,60,0,0b1111), O(2,4,800,30,60,0,0b1111), O(2,4,800,30,60,1,0b1111)],
+    B: [O(4,0,0,0,0,0,0),      O(4,0,0,0,0,0,0),      O(2,4,800,30,60,0,0b1111),   O(2,4,800,30,60,1,0b1111)],
+    C: [O(2,5,750,30,60,1,0b1111), O(2,5,750,30,60,0,0b1111), O(2,3,925,30,60,1,0b1111), O(2,3,925,60,60,0,0b1111)],
     D: [O(3,0,2000,0,0,0,0b1000), O(3,0,2000,0,0,1,0b0100), O(1,0,0,0,0,0,0b1111), O(1,0,0,0,0,0,0b1111)],
   },
   AIRMOBIS: JSON.parse(JSON.stringify(cfg)),
@@ -313,10 +313,18 @@ function frame(){
 }
 function paint(id,c){
   const el=$(id);
-  const any=(c.r||c.g||c.b||c.w);
-  if(c.w) el.style.background=`rgb(${Math.min(255,c.r+c.w)},${Math.min(255,c.g+c.w)},${Math.min(255,c.b+c.w)})`;
-  else el.style.background=any?`rgb(${c.r},${c.g},${c.b})`:"#1e2126";
-  el.style.boxShadow=any?`0 0 22px 6px rgba(${Math.min(255,c.r+c.w)},${Math.min(255,c.g+c.w)},${Math.min(255,c.b+c.w)},.8)`:"";
+  // split circle: top half = RGB channels, bottom half = dedicated W channel
+  if (c.w) {
+    // split: top = RGB channels, bottom = dedicated W channel
+    const top = (c.r||c.g||c.b) ? `rgb(${c.r},${c.g},${c.b})` : "#1e2126";
+    el.style.background = `linear-gradient(to bottom, ${top} 50%, #fff 50%)`;
+  } else {
+    // RGB only -> whole circle
+    const any = (c.r||c.g||c.b);
+    el.style.background = any ? `rgb(${c.r},${c.g},${c.b})` : "#1e2126";
+  }
+  const any = (c.r||c.g||c.b||c.w);
+  el.style.boxShadow = any ? `0 0 22px 6px rgba(${Math.min(255,c.r+c.w)},${Math.min(255,c.g+c.w)},${Math.min(255,c.b+c.w)},.8)` : "";
 }
 const mc = m => ["OM_OFF","OM_SOLID","OM_STROBE","OM_BREATHE","OM_TRANSPARENT"][m];
 const colRow = o => [o.c&8?255:0,o.c&4?255:0,o.c&2?255:0,o.c&1?255:0].join(",");
