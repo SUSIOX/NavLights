@@ -29,8 +29,9 @@ jobs:
         run: |
           arduino-cli core update-index
           arduino-cli core install arduino:avr
-          mkdir -p "$HOME/Arduino/libraries"
-          git clone --depth 1 https://github.com/SUSIOX/TM1814.git "$HOME/Arduino/libraries/TM1814"
+          # TM1814 je vendored v repu (originál: private repo SUSIOX/TM1814)
+          mkdir -p "$HOME/Arduino/libraries/TM1814"
+          cp libraries/TM1814/TM1814.h "$HOME/Arduino/libraries/TM1814/"
 
       - name: Compile NavLights_v2
         run: |
