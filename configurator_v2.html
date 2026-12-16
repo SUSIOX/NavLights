@@ -437,6 +437,7 @@ const T = {
     inhibit: "Button inhibit [ms]",
     globalHint: "PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.",
     chips: "TM1814 chips",
+    chmap: "Colour order",
     bandMax: "band max",
     thOut: "output",
     thFn: "function",
@@ -475,6 +476,7 @@ const T = {
       thBrk: "Pause between consecutive flashes inside one burst in ms (STROBE mode).",
       thPh: "Phase shift (0–255). STROBE: 128 shifts by half a period (alternating flashes). FADE: 255 inverts breathing (peaks when phase 0 is dark).",
       chips: "Number of daisy-chained TM1814 chips connected to this output pin.",
+      chmap: "Which LED colour lights up when the firmware sends R, G, B on this output. Check with the self-test (blue, green, red): e.g. if red shows as blue and blue as red, choose BGR. W stays W.",
       ma: "Constant-current driver setting per R/G/B/W channel (6.5–38.0 mA), sent in the TM1814 8-byte prefix.",
       thrA: "Servo PWM pulse width threshold on D8: pulse above this value turns KNOB A (Position) ON.",
       thrB: "Servo PWM pulse width threshold on D10: pulse above this value turns KNOB B (Strobe/Beacon) ON.",
@@ -499,6 +501,7 @@ const T = {
     inhibit: "Zábrana tlačítka [ms]",
     globalHint: "PWM 1000–2000 µs; KNOB A/B: nad prahem = ON. MODE bandy shora dolů, Landing = else.",
     chips: "TM1814 čipů",
+    chmap: "Pořadí barev",
     bandMax: "max bandu",
     thOut: "výstup",
     thFn: "funkce",
@@ -537,6 +540,7 @@ const T = {
       thBrk: "Krátká mezera mezi jednotlivými záblesky uvnitř jedné dávky v ms (režim STROBE).",
       thPh: "Fázový posun (0–255). STROBE: 128 posune o půl periody (střídavé blikání). FADE: 255 invertuje fázi (svítí naplno, když je fáze 0 zhasnutá).",
       chips: "Počet TM1814 čipů zapojených za sebou na tomto výstupním pinu.",
+      chmap: "Jaká barva LED se rozsvítí, když firmware pošle R, G, B na tomto výstupu. Ověř self-testem (modrá, zelená, červená): např. když se červená ukáže jako modrá a modrá jako červená, zvol BGR. W zůstává W.",
       ma: "Konstantní proud driveru TM1814 na každý kanál R/G/B/W (6,5–38,0 mA), posílaný v 8B prefixu.",
       thrA: "Práh PWM šířky pulzu na D8: hodnota nad tímto prahem zapne KNOB A (poziční světla).",
       thrB: "Práh PWM šířky pulzu na D10: hodnota nad tímto prahem zapne KNOB B (stroboskopy/majáky).",
@@ -561,6 +565,7 @@ const T = {
     inhibit: "Inhibition bouton [ms]",
     globalHint: "PWM 1000–2000 µs ; KNOB A/B : au-dessus = ON. Bandes MODE de haut en bas, Landing = sinon.",
     chips: "Puces TM1814",
+    chmap: "Ordre des couleurs",
     bandMax: "max bande",
     thOut: "sortie",
     thFn: "fonction",
@@ -599,6 +604,7 @@ const T = {
       thBrk: "Pause entre deux éclats d'une même rafale en ms (mode STROBE).",
       thPh: "Déphasage (0–255). STROBE : 128 = demi-période (alternance). FADE : 255 = respiration inversée.",
       chips: "Nombre de puces TM1814 chaînées sur cette broche.",
+      chmap: "Couleur de LED allumée quand le firmware envoie R, G, B sur cette sortie. Vérifiez avec l'auto-test (bleu, vert, rouge) : p. ex. si le rouge apparaît bleu et le bleu rouge, choisissez BGR. W reste W.",
       ma: "Courant constant par canal R/G/B/W (6,5–38,0 mA), envoyé dans le préfixe TM1814.",
       thrA: "Seuil d'impulsion PWM sur D8 : au-dessus, KNOB A passe à ON.",
       thrB: "Seuil d'impulsion PWM sur D10 : au-dessus, KNOB B passe à ON.",
@@ -625,6 +631,10 @@ function applyLang() {
   document.querySelectorAll(".chiplbl").forEach((e, i) => {
     const ch = M.chips[i];
     e.textContent = `${t.chips} ${ch.pin} (${ch.name})`;
+  });
+  document.querySelectorAll(".chmaplbl").forEach((e, i) => {
+    const ch = M.chips[i];
+    e.textContent = `${t.chmap} ${ch.pin} (${ch.name})`;
   });
   document.querySelectorAll(".chiplegend").forEach((e, i) => {
     const ch = M.chips[i];
@@ -703,11 +713,24 @@ $("lang").onchange = e => { lang = e.target.value; localStorage.navLang2 = lang;
   document.addEventListener("focusout", () => hide());
 })();
 
+// ---------- channel order (OUT_CHMAP) ----------
+// Order string = LED colour lit by the firmware's R, G, B slot. W is fixed.
+// chmap[i] = logical channel {R=0,G=1,B=2,W=3} fed into output slot i.
+const CH_ORDERS = ["RGB", "RBG", "GRB", "GBR", "BRG", "BGR"];
+const orderToChmap = o => [...o].map(c => "RGB".indexOf(c)).concat(3);
+function chmapToOrder(cm) {
+  const m = cm || [0, 1, 2, 3];
+  const s = [0, 1, 2].map(i => "RGB"[m[i]] || "?").join("");
+  return CH_ORDERS.includes(s) ? s : "RGB";
+}
+
 // ---------- build Wiring & Inputs UI ----------
 (function buildWiring() {
   let chHtml = "";
   M.chips.forEach((ch, i) => {
     chHtml += `<label data-tip="chips"><span class="chiplbl"></span><input id="nOut${i}" type="number" value="${ch.n}" min="1"></label>`;
+    chHtml += `<label data-tip="chmap"><span class="chmaplbl"></span><select id="chmap${i}">${
+      CH_ORDERS.map(o => `<option value="${o}">${o}W</option>`).join("")}</select></label>`;
   });
   $("chipsCfg").innerHTML = chHtml;
 
@@ -726,6 +749,13 @@ $("inhibit").value = M.inputs.SW_MODE.alt.inhibit_ms;
 ["ma","thrA","thrB","inhibit"].forEach(id => $(id).oninput = changed);
 M.chips.forEach((ch, i) => {
   $("nOut" + i).oninput = () => { ch.n = Math.max(1, +$("nOut" + i).value || 1); changed(); };
+  const sel = $("chmap" + i);
+  sel.value = chmapToOrder(ch.chmap);
+  sel.onchange = () => {
+    const cm = orderToChmap(sel.value);
+    if (cm.join() === "0,1,2,3") delete ch.chmap; else ch.chmap = cm;
+    changed();
+  };
 });
 for (let i = 0; i < MODE_KEYS.length - 1; i++) $("band" + i).oninput = changed;
 
