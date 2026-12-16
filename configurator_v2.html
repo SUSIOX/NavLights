@@ -311,7 +311,7 @@
       <legend data-t="fsGlobal">Wiring &amp; inputs</legend>
       <label data-tip="target" style="margin-bottom:8px"><span data-t="target">Board / chip</span>
         <select id="target">
-          <option value="atmega">ATmega32U4 — Pro Micro (NavLights v2)</option>
+          <option value="atmega">ATmega32U4 — Pro Micro (NavLights v2) · zastaralé / legacy</option>
           <option value="wch">WCH CH32V003 — V1772 (NavLights v3)</option>
         </select>
       </label>
@@ -326,6 +326,9 @@
           <label data-tip="inhibit"><span data-t="inhibit">Button inhibit [ms]</span> <input id="inhibit" type="number" min="0"></label>
           </div>
         </div>
+      </div>
+      <div class="hint only-avr" data-t="avrLegacy" style="margin-top:6px;color:#ffb35e">
+        ATmega32U4 (Pro Micro, v2) is legacy — new builds use WCH CH32V003 (v3).
       </div>
       <div class="hint only-avr" data-t="globalHint" style="margin-top:6px">
         PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.
@@ -408,7 +411,10 @@
       <div class="hint" id="frHint"></div>
       <div class="hint">
         Flashuje <b>aktuální model z této stránky</b> — tabulka PRESETS se přepíše
-        v .hexu, zbytek firmware zůstane beze změny. Pro trvalou změnu
+        v .hexu, zbytek firmware zůstane beze změny.
+        <b style="color:#ffb35e">Pořadí barev (OUT_CHMAP) a počet čipů se webovým flasherem
+        nezapíší</b> — platí hodnoty z NavLights_v2/config.h v repozitáři. Pro jejich změnu
+        vlož vygenerovaný config.h do NavLights_v2/ a přelož/nahraj přes Arduino. Pro trvalou změnu
         ulož model.js / config.h. Návod: reset → počkej ~2 s → vyber nový port
         (bootloader). Firefox/Safari nepodporují.
       </div>
@@ -456,6 +462,7 @@ const T = {
     inhibit: "Button inhibit [ms]",
     globalHint: "PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.",
     target: "Board / chip",
+    avrLegacy: "ATmega32U4 (Pro Micro, v2) is legacy — new builds use WCH CH32V003 (v3). The web flasher only patches PRESETS: colour order (OUT_CHMAP) and chip counts are not written.",
     wchHint: "PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / unconnected = ON (fail-safe). BOOT button (PC0) cycles presets → TEST → OFF.",
     wchFlashH: "Flash (WCH CH32V003)",
     wchFlash: "Copy config.h into NavLights_v3/config.h, compile with arduino-cli (WCH:ch32v:CH32V00x_EVT) and flash with wlink via WCH-LinkE — see AGENTS.md. Web flashing for WCH is not available yet.",
@@ -525,6 +532,7 @@ const T = {
     inhibit: "Zábrana tlačítka [ms]",
     globalHint: "PWM 1000–2000 µs; KNOB A/B: nad prahem = ON. MODE bandy shora dolů, Landing = else.",
     target: "Deska / čip",
+    avrLegacy: "ATmega32U4 (Pro Micro, v2) je zastaralá verze — nové desky jsou WCH CH32V003 (v3). Webový flasher přepisuje jen PRESETS: pořadí barev (OUT_CHMAP) a počet čipů se nezapíší.",
     wchHint: "PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / odpojeno = ON (fail-safe). Tlačítko BOOT (PC0) přepíná presety → TEST → OFF.",
     wchFlashH: "Nahrání (WCH CH32V003)",
     wchFlash: "Zkopíruj config.h do NavLights_v3/config.h, přelož arduino-cli (WCH:ch32v:CH32V00x_EVT) a nahraj wlinkem přes WCH-LinkE — viz AGENTS.md. Webové nahrávání pro WCH zatím není.",
@@ -594,6 +602,7 @@ const T = {
     inhibit: "Inhibition bouton [ms]",
     globalHint: "PWM 1000–2000 µs ; KNOB A/B : au-dessus = ON. Bandes MODE de haut en bas, Landing = sinon.",
     target: "Carte / puce",
+    avrLegacy: "ATmega32U4 (Pro Micro, v2) est obsolète — les nouvelles cartes utilisent WCH CH32V003 (v3). Le flash web ne modifie que PRESETS : l'ordre des couleurs (OUT_CHMAP) et le nombre de puces ne sont pas écrits.",
     wchHint: "PD2 = KNOB A, PD3 = KNOB B : HIGH = OFF, LOW / débranché = ON (fail-safe). Le bouton BOOT (PC0) fait défiler presets → TEST → OFF.",
     wchFlashH: "Flash (WCH CH32V003)",
     wchFlash: "Copiez config.h dans NavLights_v3/config.h, compilez avec arduino-cli (WCH:ch32v:CH32V00x_EVT) et flashez avec wlink via WCH-LinkE — voir AGENTS.md. Le flash web pour WCH n'est pas encore disponible.",

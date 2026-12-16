@@ -4,7 +4,7 @@ Navigační světla pro dron, 4× TM1814 LED řetězce. Dvě hardwarové verze:
 
 | Verze | Deska | Vstupy | Složka |
 |---|---|---|---|
-| **v2** | Pro Micro (ATmega32U4) | servo PWM (KNOB A/B, MODE) | `NavLights_v2/` |
+| **v2** ⚠️ zastaralá | Pro Micro (ATmega32U4) | servo PWM (KNOB A/B, MODE) | `NavLights_v2/` |
 | **v3** | V1772 (WCH CH32V003F4P6) | GPIO ON/OFF (fail-safe), tlačítko BOOT | `NavLights_v3/` → [README](NavLights_v3/README.md) |
 
 Model je datový — režimy a barvy se nastavují v konfigurátoru, firmware jen čte tabulky.
@@ -24,7 +24,9 @@ jsou společné, vygeneruje se `config.h` pro `NavLights_v2/` nebo `NavLights_v3
 | `AGENTS.md` | Programování V1772 (WCH-LinkE, wlink), napěťové úrovně |
 | `archive/` | Staré verze, jen pro referenci |
 
-## v2 — Pro Micro
+## v2 — Pro Micro (zastaralá)
+
+> ⚠️ **ATmega32U4 / Pro Micro je zastaralá verze.** Nové desky: **v3 (WCH CH32V003)**.
 
 ### Jak to funguje
 
@@ -68,6 +70,10 @@ Konfigurátor (`index.html`) má vestavěné tlačítko **Flash do Arduina**
 (Chrome/Edge, Web Serial): nahraje **aktuální model z hlavní stránky** —
 tabulka `PRESETS` se přepíše v `.hexu`, zbytek firmware zůstane.
 `firmware.hex` + `layout.json` buildí GitHub Actions při pushi do `master`.
+
+> ⚠️ Webový flasher přepisuje **jen tabulku `PRESETS`**. **Pořadí barev (`OUT_CHMAP`) a počet čipů
+> se nezapíší** — platí hodnoty z `NavLights_v2/config.h` v repozitáři. Pro jejich změnu vlož
+> vygenerovaný `config.h` do `NavLights_v2/` a přelož/nahraj přes Arduino (nebo commitni do `master`).
 
 Samostatná stránka `/flasher/` flashuje neupravený `firmware.hex`
 (načte se z `/NavLights/firmware.hex`, umí i vlastní .hex soubor).
