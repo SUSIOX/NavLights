@@ -10,10 +10,10 @@
 #define CURRENT_MA        38.0f   // constant current per channel (max 38)
 
 // physical outputs: TM1814 chains
-#define N_OUT0  1               // chips on Posi - L (D5)
-#define N_OUT1  1               // chips on Posi - R (D4)
-#define N_OUT2  1               // chips on Tail - beacon (D9)
-#define N_OUT3  1               // chips on Down - beacon (D6)
+#define N_OUT0  2              // chips on Posi - L (D3)
+#define N_OUT1  2               // chips on Posi - R (D4)
+#define N_OUT2  2               // chips on Tail - beacon (D9)
+#define N_OUT3  2              // chips on Down - beacon (D7)
 
 // inputs (wiring)
 #define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)
@@ -147,6 +147,16 @@ static const LayerCfg PRESETS[NUM_PRESETS][NUM_CHIPS][NUM_LAYERS] PROGMEM = {
             {0                , LM_OFF   , 255, 255, 255,   0,  0,     0,   0,   0,   0},
         },
     },
+};
+
+// ---- channel remap per output (wiring) ----
+// OUT_CHMAP[c][i] = which logical channel {R=0,G=1,B=2,W=3} feeds output channel i
+// in R,G,B,W order. Identity = {0,1,2,3}.
+static const uint8_t OUT_CHMAP[NUM_CHIPS][4] PROGMEM = {
+    {0, 1, 2, 3},
+    {0, 1, 2, 3},
+    {2, 1, 0, 3},
+    {0, 1, 2, 3},
 };
 
 // ---- input band decoding ----

@@ -15,7 +15,7 @@ Model je datový — režimy a barvy se nastavují v konfigurátoru, firmware je
 
 ## Jak to funguje
 
-- 4 fyzické čipy: Posi-L (D5), Posi-R (D4), Tail (D9), Down (D6)
+- 4 fyzické čipy: Posi-L (D5), Posi-R (D4), Tail (D9), Down (D7 — D6/PD7 opuštěn, pin nereagoval)
 - 3 vrstvy na čip (Main RGB, White W, Virtual RGBW), kombinace přes max
 - 5 presetů: AIRMOBIS (default), BOEING, AIRBUS, FIGHTER, LANDING
 - 2 vypínače (servo PWM, >1500 µs = ON): KNOB A = position, KNOB B = strobe/beacon

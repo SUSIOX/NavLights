@@ -12,7 +12,7 @@ const MODEL = {
       "name": "Posi - L",
       "out": 0,
       "pin": "D5",
-      "n": 1,
+      "n": 2,
       "layers": [
         {
           "key": "main",
@@ -61,6 +61,7 @@ const MODEL = {
       "out": 2,
       "pin": "D9",
       "n": 1,
+      "chmap": [2, 1, 0, 3],
       "layers": [
         {
           "key": "main",
@@ -83,8 +84,8 @@ const MODEL = {
       "id": "D",
       "name": "Down - beacon",
       "out": 3,
-      "pin": "D6",
-      "n": 1,
+      "pin": "D7",
+      "n": 2,
       "layers": [
         {
           "key": "main",

@@ -1038,6 +1038,17 @@ static const LayerCfg PRESETS[NUM_PRESETS][NUM_CHIPS][NUM_LAYERS] PROGMEM = {
   }
   s += `};
 
+// ---- channel remap per output (wiring) ----
+// OUT_CHMAP[c][i] = which logical channel {R=0,G=1,B=2,W=3} feeds output channel i
+// in R,G,B,W order. Identity = {0,1,2,3}.
+static const uint8_t OUT_CHMAP[NUM_CHIPS][4] PROGMEM = {
+`;
+  M.chips.forEach((ch) => {
+    const cm = ch.chmap || [0, 1, 2, 3];
+    s += `    {${cm.join(", ")}},\n`;
+  });
+  s += `};
+
 // ---- input band decoding ----
 #define THR_A_US  ${gv("thrA")}
 #define THR_B_US  ${gv("thrB")}
