@@ -280,6 +280,8 @@
   }
   #tip.show { opacity: 1; }
   @media (max-width: 720px) { .grid2, .wiring-grid { grid-template-columns: 1fr; } }
+  body.target-wch .only-avr { display: none !important; }
+  body:not(.target-wch) .only-wch { display: none !important; }
 </style>
 </head>
 <body>
@@ -307,18 +309,29 @@
 
     <fieldset>
       <legend data-t="fsGlobal">Wiring &amp; inputs</legend>
+      <label data-tip="target" style="margin-bottom:8px"><span data-t="target">Board / chip</span>
+        <select id="target">
+          <option value="atmega">ATmega32U4 — Pro Micro (NavLights v2)</option>
+          <option value="wch">WCH CH32V003 — V1772 (NavLights v3)</option>
+        </select>
+      </label>
       <div class="wiring-grid">
         <div id="chipsCfg"></div>
         <div>
           <label data-tip="ma"><span data-t="ma">Current per channel [mA]</span> <input id="ma" type="number" value="38" min="6.5" max="38" step="0.5"></label>
+          <div class="only-avr">
           <label data-tip="thrA"><span data-t="thrA">KNOB A threshold [µs]</span> <input id="thrA" type="number" min="500" max="2500"></label>
           <label data-tip="thrB"><span data-t="thrB">KNOB B threshold [µs]</span> <input id="thrB" type="number" min="500" max="2500"></label>
           <div id="bands"></div>
           <label data-tip="inhibit"><span data-t="inhibit">Button inhibit [ms]</span> <input id="inhibit" type="number" min="0"></label>
+          </div>
         </div>
       </div>
-      <div class="hint" data-t="globalHint" style="margin-top:6px">
+      <div class="hint only-avr" data-t="globalHint" style="margin-top:6px">
         PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.
+      </div>
+      <div class="hint only-wch" data-t="wchHint" style="margin-top:6px">
+        PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / unconnected = ON (fail-safe). BOOT button (PC0) cycles presets → TEST → OFF.
       </div>
     </fieldset>
   </div>
@@ -372,7 +385,13 @@
       <h2 data-tip="genH"><span data-t="genH">Generated config.h — overwrite NavLights_v2/config.h</span> <button type="button" id="copyH" data-t="copy">Copy</button></h2>
       <textarea id="outH" readonly></textarea>
     </div>
-    <div>
+    <div class="only-wch">
+      <h2 data-t="wchFlashH">Flash (WCH)</h2>
+      <div class="hint" data-t="wchFlash">
+        Copy config.h into NavLights_v3/config.h, compile with arduino-cli (WCH:ch32v:CH32V00x_EVT) and flash with wlink via WCH-LinkE — see AGENTS.md. Web flashing for WCH is not available yet.
+      </div>
+    </div>
+    <div class="only-avr">
       <h2>Flash do Arduina <span class="hint" style="font-weight:400">(Chrome/Edge · Web Serial)</span></h2>
       <div class="modebar" style="margin-bottom:8px">
         <select id="frPort" style="flex:1"><option value="">— Automaticky vybrat port —</option></select>
@@ -436,6 +455,10 @@ const T = {
     thrB: "KNOB B threshold [µs]",
     inhibit: "Button inhibit [ms]",
     globalHint: "PWM 1000–2000 µs; KNOB A/B: above threshold = ON. MODE bands top-down, Landing = else.",
+    target: "Board / chip",
+    wchHint: "PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / unconnected = ON (fail-safe). BOOT button (PC0) cycles presets → TEST → OFF.",
+    wchFlashH: "Flash (WCH CH32V003)",
+    wchFlash: "Copy config.h into NavLights_v3/config.h, compile with arduino-cli (WCH:ch32v:CH32V00x_EVT) and flash with wlink via WCH-LinkE — see AGENTS.md. Web flashing for WCH is not available yet.",
     chips: "TM1814 chips",
     chmap: "Colour order",
     bandMax: "band max",
@@ -487,6 +510,7 @@ const T = {
       swMode: "Simulates Selector MODE (D15 PWM / D16 button). Click knob or labels to switch memory and load its preset tables.",
       initBtn: "Runs the firmware startup self-test animation: blue channel sweep, 3× blue/green/red blinks, and 1.5 s white strobe.",
       genH: "C configuration header for Pro Micro — paste into NavLights_v2/config.h and upload via Arduino.",
+      target: "Target hardware. ATmega32U4 (Pro Micro, servo PWM inputs) generates NavLights_v2/config.h; WCH CH32V003 (V1772, GPIO switches) generates NavLights_v3/config.h. Presets and colour order are shared.",
       genM: "JS default model — only needed if you want to overwrite model.js so your edited presets become the new defaults on reload.",
     },
   },
@@ -500,6 +524,10 @@ const T = {
     thrB: "KNOB B práh [µs]",
     inhibit: "Zábrana tlačítka [ms]",
     globalHint: "PWM 1000–2000 µs; KNOB A/B: nad prahem = ON. MODE bandy shora dolů, Landing = else.",
+    target: "Deska / čip",
+    wchHint: "PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / odpojeno = ON (fail-safe). Tlačítko BOOT (PC0) přepíná presety → TEST → OFF.",
+    wchFlashH: "Nahrání (WCH CH32V003)",
+    wchFlash: "Zkopíruj config.h do NavLights_v3/config.h, přelož arduino-cli (WCH:ch32v:CH32V00x_EVT) a nahraj wlinkem přes WCH-LinkE — viz AGENTS.md. Webové nahrávání pro WCH zatím není.",
     chips: "TM1814 čipů",
     chmap: "Pořadí barev",
     bandMax: "max bandu",
@@ -551,6 +579,7 @@ const T = {
       swMode: "Simuluje přepínač MODE (PWM na D15 nebo tlačítko D16). Kliknutím přepneš paměť a načteš její tabulky k editaci.",
       initBtn: "Spustí simulaci startovacího self-testu firmware: postupný modrý test, 3× modrá/zelená/červená a 1,5 s bílý strobe.",
       genH: "Konfigurační hlavička pro Arduino (Pro Micro) — vlož do NavLights_v2/config.h a nahraj do desky.",
+      target: "Cílový hardware. ATmega32U4 (Pro Micro, servo PWM vstupy) generuje NavLights_v2/config.h; WCH CH32V003 (V1772, GPIO spínače) generuje NavLights_v3/config.h. Presety a pořadí barev jsou společné.",
       genM: "Výchozí JS model pro tento konfigurátor — přepiš model.js jen pokud chceš své úpravy uložit jako nový výchozí stav. Arduino jej nepotřebuje.",
     },
   },
@@ -564,6 +593,10 @@ const T = {
     thrB: "Seuil KNOB B [µs]",
     inhibit: "Inhibition bouton [ms]",
     globalHint: "PWM 1000–2000 µs ; KNOB A/B : au-dessus = ON. Bandes MODE de haut en bas, Landing = sinon.",
+    target: "Carte / puce",
+    wchHint: "PD2 = KNOB A, PD3 = KNOB B : HIGH = OFF, LOW / débranché = ON (fail-safe). Le bouton BOOT (PC0) fait défiler presets → TEST → OFF.",
+    wchFlashH: "Flash (WCH CH32V003)",
+    wchFlash: "Copiez config.h dans NavLights_v3/config.h, compilez avec arduino-cli (WCH:ch32v:CH32V00x_EVT) et flashez avec wlink via WCH-LinkE — voir AGENTS.md. Le flash web pour WCH n'est pas encore disponible.",
     chips: "Puces TM1814",
     chmap: "Ordre des couleurs",
     bandMax: "max bande",
@@ -615,10 +648,19 @@ const T = {
       swMode: "Simule le sélecteur MODE (PWM D15 / bouton D16) et charge la mémoire correspondante.",
       initBtn: "Simule la séquence d'auto-test au démarrage du firmware.",
       genH: "En-tête C pour Arduino Pro Micro — à coller dans NavLights_v2/config.h.",
+      target: "Matériel cible. ATmega32U4 (Pro Micro, entrées PWM servo) génère NavLights_v2/config.h ; WCH CH32V003 (V1772, interrupteurs GPIO) génère NavLights_v3/config.h. Presets et ordre des couleurs sont communs.",
       genM: "Modèle JS par défaut du configurateur — inutile pour l'Arduino, sert uniquement à sauvegarder vos réglages par défaut.",
     },
   },
 };
+
+// ---------- target chip (ATmega32U4 Pro Micro / WCH CH32V003 V1772) ----------
+const TARGETS = {
+  atmega: { folder: "NavLights_v2", pins: null },                          // pins from model.js
+  wch:    { folder: "NavLights_v3", pins: ["PC1", "PC2", "PC3", "PC4"] },  // by output index
+};
+let target = TARGETS[localStorage.navTarget] ? localStorage.navTarget : "atmega";
+const chipPin = ch => (TARGETS[target].pins ? TARGETS[target].pins[ch.out] : ch.pin);
 
 let lang = localStorage.navLang2 || "cz";
 if (!T[lang]) lang = "en";
@@ -630,24 +672,33 @@ function applyLang() {
   document.querySelectorAll("[data-h]").forEach(e => { if (t[e.dataset.h]) e.textContent = t[e.dataset.h]; });
   document.querySelectorAll(".chiplbl").forEach((e, i) => {
     const ch = M.chips[i];
-    e.textContent = `${t.chips} ${ch.pin} (${ch.name})`;
+    e.textContent = `${t.chips} ${chipPin(ch)} (${ch.name})`;
   });
   document.querySelectorAll(".chmaplbl").forEach((e, i) => {
     const ch = M.chips[i];
-    e.textContent = `${t.chmap} ${ch.pin} (${ch.name})`;
+    e.textContent = `${t.chmap} ${chipPin(ch)} (${ch.name})`;
   });
   document.querySelectorAll(".chiplegend").forEach((e, i) => {
     const ch = M.chips[i];
-    e.textContent = `${t.chipPrefix} ${ch.id} — ${ch.name} (${ch.pin})`;
+    e.textContent = `${t.chipPrefix} ${ch.id} — ${ch.name} (${chipPin(ch)})`;
   });
   document.querySelectorAll(".bandlbl").forEach((e, i) => {
     e.textContent = `${t.bandMax} ${MODE_LABELS[MODE_KEYS[i]]}`;
+  });
+  document.body.classList.toggle("target-wch", target === "wch");
+  document.querySelectorAll('[data-t="genH"]').forEach(e => {
+    if (t.genH) e.textContent = t.genH.replace("NavLights_v2", TARGETS[target].folder);
   });
   const defTick = document.querySelector('.tick[data-i="0"]');
   if (defTick) defTick.dataset.tip = "swMode";
 }
 $("lang").value = lang;
 $("lang").onchange = e => { lang = e.target.value; localStorage.navLang2 = lang; applyLang(); };
+$("target").value = target;
+$("target").onchange = e => {
+  target = e.target.value; localStorage.navTarget = target;
+  applyLang(); changed();
+};
 
 // ---- Global hover / focus tooltip ----
 (function setupTooltips() {
@@ -1004,39 +1055,9 @@ function syncInputs() {
   M.inputs.SW_MODE.alt.inhibit_ms = gv("inhibit");
 }
 
-function genConfig() {
-  syncInputs();
-  const ma = M.current_ma.toFixed(1);
-  const edges = MODE_KEYS.slice(0, -1).map((_, i) => gv("band" + i));
-  const bandMax = [...edges, "0xFFFF"];
+function genPresetTables() {
   const modeEnum = { off: "LM_OFF", solid: "LM_SOLID", strobe: "LM_STROBE", fade: "LM_FADE" };
-
-  let s = `/*
- * config.h - GENERATED from model.js via configurator_v2.html. Do not edit by hand.
- *
- * Tables mirror model.js: 5 MODE presets x 4 chips x 3 layers (Main, White, RGBW).
- * Wiring (pins, chips per output) lives here.
- */
-#pragma once
-
-// CONFIG_BEGIN
-#define CURRENT_MA        ${ma}f   // constant current per channel (max 38)
-
-// physical outputs: TM1814 chains
-`;
-  M.chips.forEach((ch, i) => {
-    s += `#define N_OUT${i}  ${ch.n}               // chips on ${ch.name} (${ch.pin})\n`;
-  });
-  s += `
-// inputs (wiring)
-#define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)
-#define PIN_SW_B      10        // D10 = PB6/PCINT6 (KNOB B - Strobe/Beacon)
-#define PIN_SW_MODE   15        // D15 = PB1/PCINT1 (Selector MODE, SCK pin)
-#define PIN_MODE_BTN  16        // D16 = PB2, MODE cycle button to GND
-#define BTN_INHIBIT_MS ${gv("inhibit")}      // button works only without fresh MODE frames
-// CONFIG_END
-
-#define NUM_CHIPS   ${M.chips.length}
+  let s = `#define NUM_CHIPS   ${M.chips.length}
 #define NUM_LAYERS  3
 
 enum : uint8_t { ${MODE_KEYS.map(k => "PR_" + k).join(", ")}, NUM_PRESETS };
@@ -1078,7 +1099,65 @@ static const uint8_t OUT_CHMAP[NUM_CHIPS][4] PROGMEM = {
     s += `    {${cm.join(", ")}},\n`;
   });
   s += `};
+`;
+  return s;
+}
 
+function genChains() {
+  return M.chips.map((ch, i) =>
+    `#define N_OUT${i}  ${ch.n}               // chips on ${ch.name} (${chipPin(ch)})\n`).join("");
+}
+
+function genConfig() {
+  syncInputs();
+  $("outH").value = target === "wch" ? genConfigWch() : genConfigAvr();
+}
+
+function genConfigWch() {
+  const ma = M.current_ma.toFixed(1);
+  return `/*
+ * config.h - GENERATED from model.js via configurator_v2.html (target WCH CH32V003). Do not edit by hand.
+ *
+ * Tables mirror model.js: 5 MODE presets x 4 chips x 3 layers (Main, White, RGBW).
+ * Chains per output and colour order live here; fixed V1772 wiring is in v1772.h.
+ */
+#pragma once
+
+// CONFIG_BEGIN
+#define CURRENT_MA        ${ma}f   // constant current per channel (max 38)
+
+// physical outputs: TM1814 chains
+${genChains()}// CONFIG_END
+
+${genPresetTables()}`;
+}
+
+function genConfigAvr() {
+  const ma = M.current_ma.toFixed(1);
+  const edges = MODE_KEYS.slice(0, -1).map((_, i) => gv("band" + i));
+  const bandMax = [...edges, "0xFFFF"];
+  return `/*
+ * config.h - GENERATED from model.js via configurator_v2.html. Do not edit by hand.
+ *
+ * Tables mirror model.js: 5 MODE presets x 4 chips x 3 layers (Main, White, RGBW).
+ * Wiring (pins, chips per output) lives here.
+ */
+#pragma once
+
+// CONFIG_BEGIN
+#define CURRENT_MA        ${ma}f   // constant current per channel (max 38)
+
+// physical outputs: TM1814 chains
+${genChains()}
+// inputs (wiring)
+#define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)
+#define PIN_SW_B      10        // D10 = PB6/PCINT6 (KNOB B - Strobe/Beacon)
+#define PIN_SW_MODE   15        // D15 = PB1/PCINT1 (Selector MODE, SCK pin)
+#define PIN_MODE_BTN  16        // D16 = PB2, MODE cycle button to GND
+#define BTN_INHIBIT_MS ${gv("inhibit")}      // button works only without fresh MODE frames
+// CONFIG_END
+
+${genPresetTables()}
 // ---- input band decoding ----
 #define THR_A_US  ${gv("thrA")}
 #define THR_B_US  ${gv("thrB")}
@@ -1093,7 +1172,6 @@ static inline uint8_t modeBand(uint16_t us)
     return NUM_PRESETS - 1;
 }
 `;
-  $("outH").value = s;
 }
 
 function genModel() {

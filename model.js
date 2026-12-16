@@ -11,7 +11,7 @@ const MODEL = {
       "id": "A",
       "name": "Posi - L",
       "out": 0,
-      "pin": "D5",
+      "pin": "D3",
       "n": 2,
       "layers": [
         {
@@ -36,7 +36,7 @@ const MODEL = {
       "name": "Posi - R",
       "out": 1,
       "pin": "D4",
-      "n": 1,
+      "n": 2,
       "layers": [
         {
           "key": "main",
@@ -60,8 +60,13 @@ const MODEL = {
       "name": "Tail - beacon",
       "out": 2,
       "pin": "D9",
-      "n": 1,
-      "chmap": [2, 1, 0, 3],
+      "n": 2,
+      "chmap": [
+        2,
+        1,
+        0,
+        3
+      ],
       "layers": [
         {
           "key": "main",
@@ -139,10 +144,10 @@ const MODEL = {
           "b": 0,
           "w": 255,
           "flashes": 3,
-          "period_ms": 1500,
+          "period_ms": 800,
           "on_ms": 60,
           "gap_ms": 140,
-          "phase": 128
+          "phase": 0
         },
         {
           "swA": false,
@@ -152,8 +157,8 @@ const MODEL = {
           "g": 255,
           "b": 255,
           "w": 0,
-          "flashes": 1,
-          "period_ms": 1500,
+          "flashes": 3,
+          "period_ms": 800,
           "on_ms": 60,
           "gap_ms": 140,
           "phase": 128
@@ -183,7 +188,7 @@ const MODEL = {
           "b": 0,
           "w": 255,
           "flashes": 3,
-          "period_ms": 1500,
+          "period_ms": 800,
           "on_ms": 60,
           "gap_ms": 140,
           "phase": 0
@@ -196,21 +201,21 @@ const MODEL = {
           "g": 255,
           "b": 255,
           "w": 0,
-          "flashes": 1,
-          "period_ms": 1500,
+          "flashes": 3,
+          "period_ms": 800,
           "on_ms": 60,
           "gap_ms": 140,
-          "phase": 0
+          "phase": 128
         }
       ],
       "C": [
         {
           "swA": false,
           "swB": true,
-          "mode": "strobe",
+          "mode": "off",
           "r": 255,
-          "g": 255,
-          "b": 255,
+          "g": 0,
+          "b": 0,
           "w": 0,
           "flashes": 2,
           "period_ms": 2000,
@@ -279,7 +284,7 @@ const MODEL = {
         {
           "swA": false,
           "swB": true,
-          "mode": "strobe",
+          "mode": "off",
           "r": 255,
           "g": 255,
           "b": 255,
@@ -831,21 +836,21 @@ const MODEL = {
         {
           "swA": true,
           "swB": false,
-          "mode": "solid",
+          "mode": "fade",
           "r": 255,
           "g": 0,
           "b": 0,
           "w": 0,
           "flashes": 2,
-          "period_ms": 500,
+          "period_ms": 3000,
           "on_ms": 150,
           "gap_ms": 80,
           "phase": 0
         },
         {
-          "swA": false,
-          "swB": true,
-          "mode": "fade",
+          "swA": true,
+          "swB": false,
+          "mode": "solid",
           "r": 0,
           "g": 0,
           "b": 0,
@@ -875,21 +880,21 @@ const MODEL = {
         {
           "swA": true,
           "swB": false,
-          "mode": "solid",
+          "mode": "fade",
           "r": 0,
           "g": 255,
           "b": 0,
           "w": 0,
           "flashes": 2,
-          "period_ms": 500,
+          "period_ms": 3000,
           "on_ms": 150,
           "gap_ms": 80,
-          "phase": 0
+          "phase": 255
         },
         {
-          "swA": false,
-          "swB": true,
-          "mode": "fade",
+          "swA": true,
+          "swB": false,
+          "mode": "solid",
           "r": 0,
           "g": 0,
           "b": 0,
@@ -919,9 +924,9 @@ const MODEL = {
         {
           "swA": false,
           "swB": true,
-          "mode": "strobe",
-          "r": 0,
-          "g": 0,
+          "mode": "solid",
+          "r": 255,
+          "g": 255,
           "b": 255,
           "w": 0,
           "flashes": 1,
@@ -931,8 +936,8 @@ const MODEL = {
           "phase": 128
         },
         {
-          "swA": true,
-          "swB": false,
+          "swA": false,
+          "swB": true,
           "mode": "solid",
           "r": 0,
           "g": 0,
@@ -946,11 +951,11 @@ const MODEL = {
         },
         {
           "swA": false,
-          "swB": true,
-          "mode": "fade",
+          "swB": false,
+          "mode": "off",
           "r": 255,
           "g": 255,
-          "b": 0,
+          "b": 255,
           "w": 0,
           "flashes": 1,
           "period_ms": 1000,

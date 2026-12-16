@@ -19,13 +19,17 @@
 #error Select WCH CH32V003F4 EVT
 #endif
 
-static_assert(NUM_CHIPS == 4 && N_OUT0 > 0 && N_OUT0 == N_OUT1 &&
-              N_OUT0 == N_OUT2 && N_OUT0 == N_OUT3, "Use four equal length chains");
+// Chains may differ in length: every chain gets OUT_N chips of data. A TM1814
+// passes data it does not consume to DOUT, so a shorter chain just drops the rest.
+#define OUT_MAX2(a, b)   ((a) > (b) ? (a) : (b))
+#define OUT_N            OUT_MAX2(OUT_MAX2(N_OUT0, N_OUT1), OUT_MAX2(N_OUT2, N_OUT3))
+static_assert(NUM_CHIPS == 4 && N_OUT0 > 0 && N_OUT1 > 0 && N_OUT2 > 0 && N_OUT3 > 0,
+              "Four chains with at least one chip each");
 static_assert(CURRENT_MA >= 6.5f && CURRENT_MA <= 38.0f, "Invalid TM1814 current");
 
 #define OUT_MASK         0x1E                         // PC1..PC4
 #define OUT_HDR_BITS     64                           // 4x current byte + 4x complement
-#define OUT_BITS         (OUT_HDR_BITS + 32 * N_OUT0)
+#define OUT_BITS         (OUT_HDR_BITS + 32 * OUT_N)
 #define OUT_FRAME_US     ((OUT_BITS * 5 + 3) / 4)     // 1.25 us per bit
 #define OUT_RESET_US     300                          // idle HIGH between frames
 #define OUT_KEEPALIVE_MS 100                          // resend unchanged frame (glitch recovery)
@@ -135,7 +139,7 @@ static void outEncode()
         }
     }
     // every LED in a chain shows the same colour: replicate the 32 slots
-    for (uint8_t n = 1; n < N_OUT0; ++n)
+    for (uint8_t n = 1; n < OUT_N; ++n)
         memcpy(outBuf + OUT_HDR_BITS + 32 * n, outBuf + OUT_HDR_BITS, 32);
 }
 

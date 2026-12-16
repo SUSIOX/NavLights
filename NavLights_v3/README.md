@@ -39,20 +39,24 @@ chmod +x wlink-macos-arm64/wlink
 
 ### Commands
 
+Run from any directory. These are the exact commands used on this machine:
+
 ```sh
-# Check connection
-wlink status --chip CH32V003 --speed low
+# 1. Check SWD connection
+/tmp/wlink-macos-arm64/wlink status --chip CH32V003 --speed low
 
-# Compile
-arduino-cli compile -b WCH:ch32v:CH32V00x_EVT:pnum=CH32V003F4 \
-  --build-path /tmp/navlights_v3_build --export-binaries NavLights_v3
+# 2. Compile firmware
+arduino-cli compile --fqbn WCH:ch32v:CH32V00x_EVT \
+  --build-path /tmp/navlights_v3_build --export-binaries \
+  /Users/jhs/CascadeProjects/attiny85_navlights/NavLights_v3
 
-# Flash
-wlink flash --chip CH32V003 --speed low \
+# 3. Flash firmware to the CH32V003
+/tmp/wlink-macos-arm64/wlink flash --chip CH32V003 --speed low \
   -e -a 0x08000000 /tmp/navlights_v3_build/NavLights_v3.ino.bin
 
-# Verify (optional)
-wlink dump --chip CH32V003 --speed low -o /tmp/dump.bin 0x08000000 32
+# 4. Verify the first 32 bytes (optional)
+/tmp/wlink-macos-arm64/wlink dump --chip CH32V003 --speed low \
+  -o /tmp/dump.bin 0x08000000 32
 xxd /tmp/dump.bin
 xxd -l 32 /tmp/navlights_v3_build/NavLights_v3.ino.bin
 ```
@@ -126,8 +130,16 @@ which mode is active, then the mode starts:
 | TEST | starts the looped self-test immediately |
 | OFF | goes dark immediately |
 
-Colour and timing: `IND_*` in `config.h`. Pressing the button during the
+Colour and timing: `IND_*` in `v1772.h`. Pressing the button during the
 indication jumps to the next mode and restarts it.
+
+## Configuration
+
+- `config.h` – **generated** by `configurator_v2.html` with *Board / chip* = **WCH CH32V003**:
+  current, chips per output, presets, colour order (`OUT_CHMAP`). Do not edit by hand.
+- `v1772.h` – fixed board wiring and behaviour (pins, debounce, mode indication `IND_*`).
+- Chains may have different lengths: every chain gets data for the longest one;
+  a TM1814 passes unused data on, so shorter chains just ignore it.
 
 ## Firmware notes
 

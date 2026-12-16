@@ -10,10 +10,10 @@
 #define CURRENT_MA        38.0f   // constant current per channel (max 38)
 
 // physical outputs: TM1814 chains
-#define N_OUT0  2              // chips on Posi - L (D3)
+#define N_OUT0  2               // chips on Posi - L (D3)
 #define N_OUT1  2               // chips on Posi - R (D4)
 #define N_OUT2  2               // chips on Tail - beacon (D9)
-#define N_OUT3  2              // chips on Down - beacon (D7)
+#define N_OUT3  2               // chips on Down - beacon (D7)
 
 // inputs (wiring)
 #define PIN_SW_A      8         // D8  = PB4/PCINT4 (KNOB A - Position)

@@ -117,6 +117,6 @@ Prvních 32 bajtů by mělo souhlasit.
 
 - Firmware **nepoužívá PD1/SWIO**, programování zůstává vždy dostupné.
 - Indikace módu je na TM1814: po přepnutí bliknou všechna světla modře N× (preset N), pak běží preset.
-  TEST hned spustí self-test ve smyčce (řetězce postupně modře, 3× modrá/zelená/červená, bílý strobe), OFF hned zhasne. Barva a časy: `IND_*` v `config.h`.
+  TEST hned spustí self-test ve smyčce (řetězce postupně modře, 3× modrá/zelená/červená, bílý strobe), OFF hned zhasne. Barva a časy: `IND_*` v `v1772.h`.
 - CH32V003 nemá hardwarové USB – deska se v `ioreg` neukáže, dokud na ni nenahraješ firmware s software USB (např. rv003usb).
 - Pro produkční použití zvaž externí napájení 5 V / BEC pro TM1814 LED řetězce.

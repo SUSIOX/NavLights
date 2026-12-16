@@ -10,6 +10,7 @@
  */
 #include "engine.h"
 #include "config.h"
+#include "v1772.h"
 #include "outputs.h"
 
 // self-test white strobe cadence
