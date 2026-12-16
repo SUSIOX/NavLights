@@ -31,10 +31,10 @@
 #define SELFTEST_FLASHES    3
 #define SELFTEST_PERIOD_MS  800
 
-Tm1814Out<5,  N_OUT0> out0;   // D5 - Posi - L
+Tm1814Out<3,  N_OUT0> out0;   // D3 - Posi - L
 Tm1814Out<4,  N_OUT1> out1;   // D4 - Posi - R
 Tm1814Out<9,  N_OUT2> out2;   // D9 - Tail - beacon
-Tm1814Out<6,  N_OUT3> out3;   // D6 - Down - beacon
+Tm1814Out<7,  N_OUT3> out3;   // D7 - Down - beacon
 
 Output* outputs[NUM_CHIPS];
 
@@ -126,6 +126,16 @@ static void refreshAll()
     for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->refresh();
 }
 
+// apply per-output channel remap (wiring), then fill
+static void fillOut(uint8_t c, uint8_t r, uint8_t g, uint8_t b, uint8_t w)
+{
+    uint8_t v[4] = {r, g, b, w};
+    uint8_t o[4];
+    for (uint8_t i = 0; i < 4; i++)
+        o[i] = v[pgm_read_byte(&OUT_CHMAP[c][i])];
+    outputs[c]->fill(o[0], o[1], o[2], o[3]);
+}
+
 static void selfTestColor(uint8_t r, uint8_t g, uint8_t b);
 static void selfTest();
 
@@ -173,7 +183,7 @@ void loop()
     uint8_t v[4];
     for (uint8_t c = 0; c < NUM_CHIPS; c++) {
         resolve_chip(PRESETS[preset][c], swMask, now, v);
-        outputs[c]->fill(v[0], v[1], v[2], v[3]);
+        fillOut(c, v[0], v[1], v[2], v[3]);
     }
 
     refreshAll();
@@ -183,7 +193,7 @@ void loop()
 static void selfTest()
 {
     for (uint8_t i = 0; i < NUM_CHIPS; i++) {
-        outputs[i]->fill(0, 0, 255, 0);
+        fillOut(i, 0, 0, 255, 0);
         for (unsigned long e = millis()+250; millis()<e;) refreshAll();
     }
     for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->clear();
@@ -195,7 +205,7 @@ static void selfTest()
     while (millis() < end) {
         uint8_t on = timedSlot(millis(), SELFTEST_FLASHES, SELFTEST_PERIOD_MS, 60, 140);
         for (uint8_t i = 0; i < NUM_CHIPS; i++)
-            outputs[i]->fill(on*255, on*255, on*255, on*255);
+            fillOut(i, on*255, on*255, on*255, on*255);
         refreshAll();
     }
     for (uint8_t i = 0; i < NUM_CHIPS; i++) outputs[i]->clear();
@@ -204,7 +214,7 @@ static void selfTest()
 static void selfTestColor(uint8_t r, uint8_t g, uint8_t b)
 {
     for (uint8_t i = 0; i < 3; i++) {
-        for (uint8_t k = 0; k < NUM_CHIPS; k++) outputs[k]->fill(r, g, b, 0);
+        for (uint8_t k = 0; k < NUM_CHIPS; k++) fillOut(k, r, g, b, 0);
         unsigned long end = millis() + 150;
         while (millis() < end) refreshAll();
         for (uint8_t k = 0; k < NUM_CHIPS; k++) outputs[k]->clear();
