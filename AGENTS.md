@@ -120,3 +120,14 @@ Prvních 32 bajtů by mělo souhlasit.
   TEST hned spustí self-test ve smyčce (řetězce postupně modře, 3× modrá/zelená/červená, bílý strobe), OFF hned zhasne. Barva a časy: `IND_*` v `v1772.h`.
 - CH32V003 nemá hardwarové USB – deska se v `ioreg` neukáže, dokud na ni nenahraješ firmware s software USB (např. rv003usb).
 - Pro produkční použití zvaž externí napájení 5 V / BEC pro TM1814 LED řetězce.
+
+## ÚKOL: SPI slave pro drone carrier CM5 Rev E (dodělat)
+
+Zdroj: projekt Drone HAT, `cm5-nanob/carrier/dron.kicad_sch` (list Dron, 2026-12-26). CH32V003 (U501) je tam řízený z CM5 přes **SPI0 CE0** (CH32 = SPI1 slave, NSS = **PC0**, nutný AFIO remap SPI1_RM; SCK PC5, MOSI PC6, MISO PC7 přes 1 kΩ do CM5 GPIO9).
+
+- **CH32 má vlastní 3,3 V (`+3V3_MCU` z +5V přes LDO) a běží i při vypnutém CM5.** Linky SPI pak vedou do nenapájeného CM5 a čtou se jako 0 → **NSS vypadá trvale aktivní.**
+- **MISO (PC7) držet v Hi-Z** (vstup / alternativní funkce vypnutá), dokud nepřijde **sestupná hrana na NSS (1 → 0)**, tj. dokud CM5 opravdu běží a vybírá CH32. Jinak CH32 cpe ~3 mA přes R509 1 kΩ do vypnutého CM5 (zpětné napájení přes ochranné diody).
+- Po resetu: MISO vypnuté, povolit až po první hraně 1 → 0 na NSS. Když NSS zůstane dlouho v 0 bez hodin na SCK (CM5 se vypnul), MISO zase vypnout. Totéž platí pro přerušení SPI slave (nespouštět na „trvalé 0“).
+- **NRST je obrácený (informace, řeší ovladač na CM5):** NRST (PD7) ovládá CM5 přes tranzistor Q502 2N7002 → **GPIO24 = 1 drží CH32 v resetu**, 0 / vypnutý CM5 = běží. Změna oproti Rev D (tam GPIO24 přímo přes 1 kΩ).
+- Ostatní z listu Dron: PD2/PD3 = CTRL zábleskových driverů AL8843Q (push-pull 3,3 V, **1 = svítí**, pull-down 4,7 kΩ → CH32 v resetu = zhasnuto); PC1–PC4 = data TM1814 (přes 74AHCT125); PD4 = tlačítko LED TEST (pull-up, stisk = 0); PD0 = stavová LED; PD6 = volitelná odbočka Cube TELEM2 TX (stav armed z MAVLinku, buffer DNP).
+- Programování na carrieru: konektor J511 (1 = PROG_VIN 3,3–5 V, 2 = GND, 3 = SWIO přes 470 Ω), jde i na úplně vypnuté desce (LinkE napájí jen `+3V3_MCU`).
