@@ -19,6 +19,7 @@
   select { background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:3px 5px; }
   button { background:#222; color:#ddd; border:1px solid #444; border-radius:5px; padding:4px 10px; cursor:pointer; font-size:.8rem; }
   button:hover { border-color:#789; }
+  button:disabled { opacity:.5; cursor:not-allowed; border-color:#444; }
   table { border-collapse:collapse; width:100%; font-size:.78rem; }
   th { color:#8cf; text-align:left; padding:3px 4px; font-weight:600; white-space:nowrap; }
   td { padding:3px 4px; white-space:nowrap; }
@@ -390,19 +391,22 @@
     </div>
     <div class="only-wch">
       <h2 data-t="wchFlashH">Flash (WCH)</h2>
+      <button type="button" disabled data-t="flashBlocked" style="margin-bottom:8px">Flash — temporarily blocked</button>
       <div class="hint" data-t="wchFlash">
-        Copy config.h into NavLights_v3/config.h, compile with arduino-cli (WCH:ch32v:CH32V00x_EVT) and flash with wlink via WCH-LinkE — see AGENTS.md. Web flashing for WCH is not available yet.
+        Web flashing is temporarily blocked. Drone HAT (U5): use config.h only in firmware/DroneHAT_U5 of the Drone HAT project — never flash NavLights_v3 there, it has no SPI link to the Raspberry Pi. Standalone V1772 board: config.h goes to NavLights_v3/, see AGENTS.md.
       </div>
     </div>
     <div class="only-avr">
       <h2>Flash do Arduina <span class="hint" style="font-weight:400">(Chrome/Edge · Web Serial)</span></h2>
+      <!-- temporarily blocked (2026-12-30): to re-enable, remove this hint and "disabled" on frPort, frPorts and frReset -->
+      <div class="hint" data-t="flashBlocked" style="margin-bottom:8px;color:#ffb35e">Flash — temporarily blocked</div>
       <div class="modebar" style="margin-bottom:8px">
-        <select id="frPort" style="flex:1"><option value="">— Automaticky vybrat port —</option></select>
-        <button type="button" id="frPorts">Obnovit</button>
+        <select id="frPort" disabled style="flex:1"><option value="">— Automaticky vybrat port —</option></select>
+        <button type="button" id="frPorts" disabled>Obnovit</button>
       </div>
       <div class="modebar" style="margin-bottom:8px">
         <div class="modepills">
-          <button type="button" id="frReset">1. Reset do bootloaderu</button>
+          <button type="button" id="frReset" disabled>1. Reset do bootloaderu</button>
           <button type="button" id="frFlash" disabled>2. Connect &amp; Flash</button>
         </div>
       </div>
@@ -465,7 +469,8 @@ const T = {
     avrLegacy: "ATmega32U4 (Pro Micro, v2) is legacy — new builds use WCH CH32V003 (v3). The web flasher only patches PRESETS: colour order (OUT_CHMAP) and chip counts are not written.",
     wchHint: "PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / unconnected = ON (fail-safe). BOOT button (PC0) cycles presets → TEST → OFF.",
     wchFlashH: "Flash (WCH CH32V003)",
-    wchFlash: "Copy config.h into NavLights_v3/config.h, compile with arduino-cli (WCH:ch32v:CH32V00x_EVT) and flash with wlink via WCH-LinkE — see AGENTS.md. Web flashing for WCH is not available yet.",
+    wchFlash: "Web flashing is temporarily blocked. Drone HAT (U5): use config.h only in firmware/DroneHAT_U5 of the Drone HAT project — never flash NavLights_v3 there, it has no SPI link to the Raspberry Pi. Standalone V1772 board: config.h goes to NavLights_v3/, see AGENTS.md.",
+    flashBlocked: "Flash — temporarily blocked",
     chips: "TM1814 chips",
     chmap: "Colour order",
     bandMax: "band max",
@@ -535,7 +540,8 @@ const T = {
     avrLegacy: "ATmega32U4 (Pro Micro, v2) je zastaralá verze — nové desky jsou WCH CH32V003 (v3). Webový flasher přepisuje jen PRESETS: pořadí barev (OUT_CHMAP) a počet čipů se nezapíší.",
     wchHint: "PD2 = KNOB A, PD3 = KNOB B: HIGH = OFF, LOW / odpojeno = ON (fail-safe). Tlačítko BOOT (PC0) přepíná presety → TEST → OFF.",
     wchFlashH: "Nahrání (WCH CH32V003)",
-    wchFlash: "Zkopíruj config.h do NavLights_v3/config.h, přelož arduino-cli (WCH:ch32v:CH32V00x_EVT) a nahraj wlinkem přes WCH-LinkE — viz AGENTS.md. Webové nahrávání pro WCH zatím není.",
+    wchFlash: "Nahrávání z webu je dočasně blokováno. Drone HAT (U5): config.h použij jen ve firmware/DroneHAT_U5 projektu Drone HAT — nikdy tam nenahrávej NavLights_v3, nemá SPI spojení s Raspberry Pi. Samostatná deska V1772: config.h patří do NavLights_v3/, viz AGENTS.md.",
+    flashBlocked: "Nahrát — dočasně blokováno",
     chips: "TM1814 čipů",
     chmap: "Pořadí barev",
     bandMax: "max bandu",
@@ -605,7 +611,8 @@ const T = {
     avrLegacy: "ATmega32U4 (Pro Micro, v2) est obsolète — les nouvelles cartes utilisent WCH CH32V003 (v3). Le flash web ne modifie que PRESETS : l'ordre des couleurs (OUT_CHMAP) et le nombre de puces ne sont pas écrits.",
     wchHint: "PD2 = KNOB A, PD3 = KNOB B : HIGH = OFF, LOW / débranché = ON (fail-safe). Le bouton BOOT (PC0) fait défiler presets → TEST → OFF.",
     wchFlashH: "Flash (WCH CH32V003)",
-    wchFlash: "Copiez config.h dans NavLights_v3/config.h, compilez avec arduino-cli (WCH:ch32v:CH32V00x_EVT) et flashez avec wlink via WCH-LinkE — voir AGENTS.md. Le flash web pour WCH n'est pas encore disponible.",
+    wchFlash: "Le flash web est temporairement bloqué. Drone HAT (U5) : utilisez config.h uniquement dans firmware/DroneHAT_U5 du projet Drone HAT — n'y flashez jamais NavLights_v3, il n'a pas de liaison SPI avec le Raspberry Pi. Carte V1772 seule : config.h va dans NavLights_v3/, voir AGENTS.md.",
+    flashBlocked: "Flash — temporairement bloqué",
     chips: "Puces TM1814",
     chmap: "Ordre des couleurs",
     bandMax: "max bande",
